@@ -64,5 +64,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # compare against the previous Keyhaven release, not HeliBoard's old tags
+          prev="$(gh release list --limit 1 --exclude-drafts --json tagName --jq '.[0].tagName // empty')"
+          start=()
+          if [ -n "$prev" ]; then start=(--notes-start-tag "$prev"); fi
           gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/*.apk \
-            --title "Keyhaven $GITHUB_REF_NAME" --generate-notes
+            --title "Keyhaven $GITHUB_REF_NAME" --generate-notes "${start[@]}"
