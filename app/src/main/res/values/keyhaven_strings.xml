@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Strings added by Keyhaven. Kept in their own file so merges from HeliBoard stay clean. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="typing_test_title">Typing test</string>
+    <string name="typing_test_summary">Measure your speed and accuracy, and compare keyboards</string>
+    <string name="typing_test_active_keyboard">Active keyboard: %s</string>
+    <string name="typing_test_switch_hint">To test another keyboard, such as Gboard, switch to it with the keyboard switch button while typing below. Results are kept per keyboard.</string>
+    <string name="typing_test_phrase_counter">Phrase %1$d of %2$d</string>
+    <string name="typing_test_input_label">Type the phrase above, then tap Done</string>
+    <string name="typing_test_next">Done</string>
+    <string name="typing_test_skip">Skip</string>
+    <string name="typing_test_start">Start a round (phrases: %d)</string>
+    <string name="typing_test_round_done">Round finished</string>
+    <string name="typing_test_last_result">Last phrase: %1$.0f WPM, %2$.1f%% errors</string>
+    <string name="typing_test_results">Results by keyboard</string>
+    <string name="typing_test_no_results">No results yet. Finish a round to see your numbers here.</string>
+    <string name="typing_test_summary_row">Phrases: %1$d · %2$.0f WPM · %3$.1f%% errors · %4$.0f%% perfect</string>
+    <string name="typing_test_summary_row_fixes">On average %1$.1f characters deleted and %2$.1f autocorrect or suggestion changes per phrase</string>
+    <string name="typing_test_explain">WPM is words per minute (5 characters = 1 word), timed from your first keystroke. Errors are the characters still wrong when you tap Done. Perfect is the share of phrases typed exactly right.</string>
+    <string name="typing_test_share">Share results (CSV)</string>
+    <string name="typing_test_clear">Clear all results</string>
+    <string name="typing_test_clear_confirm">Delete all typing test results? This cannot be undone.</string>
+    <string name="typing_test_privacy">Results are stored only on this phone. Sharing sends them only where you choose.</string>
+</resources>
