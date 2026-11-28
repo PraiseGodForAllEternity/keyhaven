@@ -1,3 +1,11 @@
+# Keyhaven
+Keyhaven is a private Android keyboard that keeps your typing on your phone. The keyboard app has no internet permission at all.
+It is a fork of [HeliBoard](https://github.com/HeliBorg/HeliBoard) (GPL-3.0). Planned additions: Gboard-style typing feel and
+accuracy tuning, a full theme editor, a coding layout, and GIF search through a separate, optional add-on app (the keyboard itself never goes online).
+
+Everything below is the original HeliBoard README.
+
+---
 # HeliBoard
 HeliBoard is a privacy-conscious and customizable open-source keyboard, based on AOSP / OpenBoard.
 Does not use internet permission, and thus is 100% offline.
