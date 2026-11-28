@@ -13,8 +13,15 @@ android {
         applicationId = "io.github.praisegodforalleternity.keyhaven"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4301
-        versionName = "4.3-beta2"
+        // Keyhaven's own version. versionCode = upstream HeliBoard code * 1000 + Keyhaven release number,
+        // so it always increases. Bump keyhavenRelease (and versionName) for each Keyhaven release.
+        val upstreamVersionCode = 4301 // HeliBoard 4.3-beta2; update when merging a new upstream version
+        val keyhavenRelease = 1
+        versionCode = upstreamVersionCode * 1000 + keyhavenRelease
+        versionName = "0.1.0"
+        // HeliBoard's settings migrations (AppUpgrade.kt) compare against HeliBoard version codes,
+        // so they get the unscaled upstream code.
+        buildConfigField("int", "UPSTREAM_VERSION_CODE", upstreamVersionCode.toString())
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
@@ -22,8 +29,25 @@ android {
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
 
+    // Release signing. CI provides these from GitHub secrets; without them (for example on F-Droid,
+    // which signs builds itself) the release APK is left unsigned.
+    val releaseKeystore = System.getenv("KEYHAVEN_KEYSTORE_FILE")
+    val hasReleaseKey = !releaseKeystore.isNullOrBlank()
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(releaseKeystore!!)
+                storeType = "pkcs12"
+                storePassword = System.getenv("KEYHAVEN_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEYHAVEN_KEY_ALIAS")
+                keyPassword = System.getenv("KEYHAVEN_KEYSTORE_PASSWORD") // PKCS12: same as store password
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = false
             isDebuggable = false

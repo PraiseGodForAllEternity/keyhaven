@@ -25,6 +25,9 @@ jobs:
       - name: Build with Gradle
         run: ./gradlew assembleDebug
 
+      - name: Check the keyboard has no internet permission
+        run: bash .github/scripts/check-no-internet.sh app/build/outputs/apk/debug/*-debug*.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
