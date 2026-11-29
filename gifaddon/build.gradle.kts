@@ -14,8 +14,16 @@ android {
         targetSdk = 37
         // keep versionName equal to the keyboard's: both ship in the same GitHub release, and
         // Obtainium compares the release tag (vX.Y.Z) with the installed version
-        versionCode = 8
-        versionName = "0.6.1"
+        versionCode = 9
+        versionName = "0.6.2"
+        // Optional KLIPY key baked into release builds from the KEYHAVEN_KLIPY_KEY environment variable
+        // (a GitHub secret in CI). Never put a key in source code. Only letters, digits, '-' and '_' are kept.
+        val builtInKey = (System.getenv("KEYHAVEN_KLIPY_KEY") ?: "").filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+        buildConfigField("String", "BUILT_IN_KLIPY_KEY", "\"$builtInKey\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     // Same release key as the keyboard (from CI secrets). The add-on only answers apps signed with

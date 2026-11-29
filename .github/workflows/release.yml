@@ -37,6 +37,8 @@ jobs:
         env:
           KEYHAVEN_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEYHAVEN_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          # optional: KLIPY key baked into the GIF add-on so GIFs work without setup (empty if the secret isn't set)
+          KEYHAVEN_KLIPY_KEY: ${{ secrets.KLIPY_API_KEY }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease

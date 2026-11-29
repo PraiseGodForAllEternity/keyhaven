@@ -8,7 +8,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.text.method.PasswordTransformationMethod
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
@@ -19,13 +21,14 @@ import android.widget.ScrollView
 import android.widget.TextView
 import kotlin.concurrent.thread
 
-/** Setup screen: enter the KLIPY key, pick a content filter, test the connection. */
+/** Setup screen: optional own KLIPY key (hidden by default), content filter, connection test. */
 class SetupActivity : Activity() {
     private lateinit var status: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val pad = dp(16)
+        val hasBuiltIn = AddonPrefs.builtInKey != null
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
@@ -38,14 +41,34 @@ class SetupActivity : Activity() {
 
         column.addView(text(R.string.setup_title, 22f))
         column.addView(text(R.string.setup_intro))
-        column.addView(text(R.string.setup_key_label, 17f))
+        if (hasBuiltIn) column.addView(text(R.string.setup_built_in))
+        column.addView(text(if (hasBuiltIn) R.string.setup_key_label_optional else R.string.setup_key_label, 17f))
+
+        // The key is hidden like a password; the eye button shows it. The built-in key is never shown.
         val keyField = EditText(this).apply {
-            // visible-password type: keyboards (including Keyhaven) don't learn from or suggest in it
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            // password type: keyboards (including Keyhaven) don't learn from or suggest in it
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setSingleLine()
-            setText(AddonPrefs.apiKey(this@SetupActivity).orEmpty())
+            setText(AddonPrefs.userKey(this@SetupActivity).orEmpty())
+            if (hasBuiltIn) setHint(R.string.setup_key_hint_optional)
         }
-        column.addView(keyField, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        var visible = false
+        val eye = Button(this).apply {
+            setText(R.string.setup_show_key)
+            setOnClickListener {
+                visible = !visible
+                keyField.transformationMethod = if (visible) null else PasswordTransformationMethod.getInstance()
+                keyField.setSelection(keyField.text.length)
+                setText(if (visible) R.string.setup_hide_key else R.string.setup_show_key)
+            }
+        }
+        val keyRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(keyField, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(eye, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        column.addView(keyRow, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         column.addView(text(R.string.setup_key_help, 13f))
         column.addView(Button(this).apply {
             setText(R.string.setup_open_klipy)
@@ -71,11 +94,11 @@ class SetupActivity : Activity() {
         column.addView(Button(this).apply {
             setText(R.string.setup_save)
             setOnClickListener {
-                val key = keyField.text.toString().trim()
-                if (key.isEmpty()) { status.setText(R.string.setup_no_key); return@setOnClickListener }
+                val typed = keyField.text.toString().trim()
+                if (typed.isEmpty() && !hasBuiltIn) { status.setText(R.string.setup_no_key); return@setOnClickListener }
                 val filter = AddonPrefs.FILTERS.getOrElse(group.checkedRadioButtonId - 1000) { "medium" }
-                AddonPrefs.save(this@SetupActivity, key, filter)
-                test(key, filter)
+                AddonPrefs.save(this@SetupActivity, typed, filter)
+                test(AddonPrefs.apiKey(this@SetupActivity) ?: return@setOnClickListener, filter)
             }
         })
         column.addView(status)
