@@ -13,5 +13,10 @@ for apk in "$@"; do
     echo "::error file=$apk::APK requests android.permission.INTERNET. The Keyhaven keyboard must stay offline."
     status=1
   fi
+  # Android's cloud/device backup would copy learned words and clipboard history off the phone
+  if ! "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" | grep -q 'allowBackup(0x01010280)=false'; then
+    echo "::error file=$apk::APK allows Android backup. The Keyhaven keyboard must set allowBackup=false."
+    status=1
+  fi
 done
 exit $status

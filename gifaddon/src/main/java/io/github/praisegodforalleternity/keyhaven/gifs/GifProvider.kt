@@ -122,6 +122,8 @@ class GifProvider : ContentProvider() {
     }
 
     override fun getType(uri: Uri): String? {
+        // other apps must not be able to probe which GIFs the user has looked at
+        try { enforceCaller() } catch (_: SecurityException) { return null }
         val seg = uri.pathSegments
         if (seg.size != 3 || seg[0] != "media") return null
         val url = when (seg[1]) {
@@ -151,8 +153,9 @@ class GifProvider : ContentProvider() {
     private fun cachedFile(ctx: Context, kind: String, id: String, url: String): File {
         val dir = File(ctx.cacheDir, "klipy").apply { mkdirs() }
         prune(dir)
-        val safeId = id.replace(Regex("[^A-Za-z0-9_-]"), "_")
-        val ext = url.substringAfterLast('.', "bin").substringBefore('?').take(5)
+        val safeId = id.replace(Regex("[^A-Za-z0-9_-]"), "_").take(80)
+        val ext = url.substringAfterLast('/').substringBefore('?').substringAfterLast('.', "bin")
+            .filter { it.isLetterOrDigit() }.take(5).ifEmpty { "bin" }
         val file = File(dir, "$kind-$safeId.$ext")
         if (!file.exists() || file.length() == 0L) KlipyClient.download(url, file)
         return file

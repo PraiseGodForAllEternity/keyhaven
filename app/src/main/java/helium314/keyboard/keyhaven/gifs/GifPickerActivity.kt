@@ -349,12 +349,21 @@ class GifPickerActivity : ComponentActivity() {
         private val drawableCache = object : LruCache<String, Drawable>(48) {}
 
         private fun decode(context: Context, uri: Uri): Drawable? {
-            val bytes = GifAddonClient.openPreview(context, uri)?.use { it.readBytes() } ?: return null
+            val bytes = GifAddonClient.readPreview(context, uri) ?: return null
             return try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
-                    ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) // animates GIF and WebP
+                    ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
+                        // previews are small; refuse absurd dimensions instead of running out of memory
+                        val maxSide = 1024
+                        val w = info.size.width; val h = info.size.height
+                        if (w > maxSide || h > maxSide) {
+                            val scale = maxSide.toFloat() / maxOf(w, h)
+                            decoder.setTargetSize((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
+                        }
+                    } // animates GIF and WebP
                 else
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { BitmapDrawable(context.resources, it) }
+                    // application resources: the cache outlives this activity and must not keep it alive
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { BitmapDrawable(context.applicationContext.resources, it) }
             } catch (_: Exception) {
                 null
             }

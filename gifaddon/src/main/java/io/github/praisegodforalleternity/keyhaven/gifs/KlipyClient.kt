@@ -134,6 +134,7 @@ class KlipyClient(private val apiKey: String, private val contentFilter: String)
         private const val PER_PAGE = 24
         private const val TIMEOUT_MS = 15_000
         private const val MAX_SEND_BYTES = 6L * 1024 * 1024
+        private const val MAX_MEDIA_BYTES = 12L * 1024 * 1024
 
         private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
         private fun country() = Locale.getDefault().country.lowercase(Locale.ROOT)
@@ -143,18 +144,39 @@ class KlipyClient(private val apiKey: String, private val contentFilter: String)
         }
 
         /** Downloads a KLIPY media file (only https URLs from KLIPY's own hosts). */
+        private fun isKlipyHttps(u: URL) = u.protocol == "https" && (u.host == "klipy.com" || u.host.endsWith(".klipy.com"))
+
         fun download(url: String, target: File) {
             val u = URL(url)
-            require(u.protocol == "https" && (u.host == "klipy.com" || u.host.endsWith(".klipy.com"))) { "unexpected media host" }
+            require(isKlipyHttps(u)) { "unexpected media host" }
             val conn = u.openConnection() as HttpURLConnection
+            var tmp: File? = null
             try {
                 conn.connectTimeout = TIMEOUT_MS
                 conn.readTimeout = TIMEOUT_MS
                 if (conn.responseCode !in 200..299) throw IOException("HTTP ${conn.responseCode}")
-                val tmp = File(target.parentFile, target.name + ".part")
-                conn.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it) } }
-                if (!tmp.renameTo(target)) { tmp.delete(); throw IOException("could not save file") }
+                // redirects are followed automatically; make sure we still ended up at KLIPY
+                if (!isKlipyHttps(conn.url)) throw IOException("redirected to unexpected host")
+                if (conn.contentLength > MAX_MEDIA_BYTES) throw IOException("file too large") // contentLengthLong needs API 24
+                // unique temp file, so two downloads of the same GIF can't corrupt each other
+                val part = File.createTempFile(target.name, ".part", target.parentFile)
+                tmp = part
+                conn.inputStream.use { input ->
+                    part.outputStream().use { out ->
+                        val buf = ByteArray(16 * 1024)
+                        var total = 0L
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            total += n
+                            if (total > MAX_MEDIA_BYTES) throw IOException("file too large")
+                            out.write(buf, 0, n)
+                        }
+                    }
+                }
+                if (!part.renameTo(target) && !target.exists()) throw IOException("could not save file")
             } finally {
+                tmp?.takeIf { it.exists() }?.delete()
                 conn.disconnect()
             }
         }
