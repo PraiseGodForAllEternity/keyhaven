@@ -17,12 +17,19 @@ class CodeLayoutTest {
     }
 
     @Test
+    fun codeLayoutIsDetectedAsJson() {
+        // LayoutParser only treats built-in layouts as JSON when the file starts with '[' (no leading
+        // comments), otherwise it shows the raw text as keys
+        assertTrue(layoutText().startsWith("["), "layout file must start with '['")
+    }
+
+    @Test
     fun codeLayoutParsesStrictly() {
         // strict parsing rejects unknown properties, like the in-app layout check
         val rows = LayoutParser.parseJsonString(layoutText(), strict = true)
         assertEquals(4, rows.size)
         val extra = rows[0].map { (it as TextKeyData).label }
-        assertEquals(listOf("esc", "tab", "ctrl", "alt", "left", "down", "up", "right"), extra)
+        assertEquals(listOf("esc", "tab", "ctrl", "alt", "left", "down", "up", "right", "DEL"), extra)
         assertEquals(10, rows[1].size)
         assertEquals(9, rows[2].size)
         assertEquals(7, rows[3].size)

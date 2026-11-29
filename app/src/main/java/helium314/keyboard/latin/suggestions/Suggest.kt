@@ -157,7 +157,10 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         val correctToCapitalizedWord = typedWordWasCapitalized && isCorrectionEnabled && Settings.getValues().mAutoCorrectCapitalizedSuggestion
             && !wordComposer.isCursorFrontOrMiddleOfComposingWord && typedWordString.drop(1).none { it.isUpperCase() }
         val indexOfTypedWord = 1 + if (hasAutoCorrection) SuggestedWords.INDEX_OF_AUTO_CORRECTION else SuggestedWords.INDEX_OF_TYPED_WORD
-        if (
+        // Keyhaven: while typing, the strip already shows the typed word itself (see SuggestionStripLayoutHelper),
+        // so only add this copy when it differs, e.g. capitalized
+        val typedWordAlreadyShown = inputStyle == InputStyle.TYPING && capitalizedTypedWord == typedWordString
+        if (!typedWordAlreadyShown &&
             (hasAutoCorrection
                 || (Settings.getValues().mCenterSuggestionTextToEnter && !wordComposer.isResumed)
                 || typedWordWasCapitalized

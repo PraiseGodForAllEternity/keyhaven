@@ -118,6 +118,8 @@ public final class InputLogic {
     private final RecapitalizeStatus mRecapitalizeStatus = new RecapitalizeStatus();
 
     private int mDeleteCount;
+    // Keyhaven: cursor position where Shift should come back on (a shifted word was backspaced away), or -1
+    private int mShiftRestorePosition = -1;
     private long mLastKeyTime;
     // todo: this is not used, so either remove it or do something with it
     public final TreeSet<Long> mCurrentlyPressedHardwareKeys = new TreeSet<>();
@@ -329,6 +331,7 @@ public final class InputLogic {
             }
         }
         mJustRevertedACommit = false;
+        mShiftRestorePosition = -1; // Keyhaven: picking a suggestion ends any pending Shift restore
 
         // TODO: We should not need the following branch. We should be able to take the same
         // code path as for other kinds, use commitChosenWord, and do everything normally. We will
@@ -480,6 +483,7 @@ public final class InputLogic {
     public InputTransaction onCodeInput(SettingsValues settingsValues, @NonNull Event event,
             CapsMode keyboardCapsMode, LatinIME.UIHandler handler) {
         mJustRevertedACommit = false;
+        if (event.getKeyCode() != KeyCode.DELETE) mShiftRestorePosition = -1;
 
         if (GestureDataGatheringKt.useBackgroundGathering && mConnection.hasSelection())
             BackgroundGatheringCache.INSTANCE.onEditSelection(mConnection.getSelectedText(0), mConnection.getTextBeforeCursor(40, 0), mConnection.getTextAfterCursor(40, 0));
@@ -1284,6 +1288,8 @@ public final class InputLogic {
             // When we exit this if-clause, mWordComposer.isComposingWord() will return false.
         }
         if (mWordComposer.isComposingWord()) {
+            // Keyhaven: remember if the word started with Shift, to turn Shift back on when it's fully deleted
+            final boolean wordWasShifted = mWordComposer.wasShiftedNoLock();
             if (mWordComposer.isBatchMode()) {
                 final String rejectedSuggestion = mWordComposer.getTypedWord();
                 if (GestureDataGatheringKt.useBackgroundGathering)
@@ -1310,6 +1316,7 @@ public final class InputLogic {
                 setComposingTextInternal(getTextWithUnderline(mWordComposer.getTypedWord()), 1);
             } else {
                 mConnection.commitText("", 1);
+                if (wordWasShifted) mShiftRestorePosition = mConnection.getExpectedSelectionStart();
             }
             updateInlineEmojiSearch();
             inputTransaction.setRequiresUpdateSuggestions();
@@ -2022,6 +2029,11 @@ public final class InputLogic {
      * @return a caps mode from TextUtils.CAP_MODE_* or Constants.TextUtils.CAP_MODE_OFF.
      */
     public int getCurrentAutoCapsState(SettingsValues settingsValues) {
+        // Keyhaven: a word typed with Shift was just deleted with backspace: keep Shift on for retyping it
+        if (mShiftRestorePosition >= 0 && !mWordComposer.isComposingWord()
+                && mShiftRestorePosition == mConnection.getExpectedSelectionStart()
+                && mConnection.getExpectedSelectionStart() == mConnection.getExpectedSelectionEnd())
+            return TextUtils.CAP_MODE_WORDS;
         if (!settingsValues.mAutoCap) return Constants.TextUtils.CAP_MODE_OFF;
 
         final EditorInfo ei = getCurrentInputEditorInfo();

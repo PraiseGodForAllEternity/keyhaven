@@ -1426,6 +1426,12 @@ public class LatinIME extends InputMethodService implements
         mHandler.postResumeSuggestions(false);
     }
 
+    /** Keyhaven: reload settings and the keyboard in place (like a language switch), without hiding the
+     *  keyboard. Hiding and re-showing (setThemeNeedsReload) can make the app drop the keyboard. */
+    public void reloadKeyboardInPlace() {
+        loadKeyboard();
+    }
+
     private void loadKeyboard() {
         // Since we are switching languages, the most urgent thing is to let the keyboard graphics
         // update. LoadKeyboard does that, but we need to wait for buffer flip for it to be on

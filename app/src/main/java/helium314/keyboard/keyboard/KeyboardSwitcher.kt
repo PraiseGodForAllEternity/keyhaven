@@ -573,6 +573,9 @@ class KeyboardSwitcher private constructor() {
                 latinIME.currentInputEditorInfo, latinIME.mKeyboardActionListener
             )
             inputView.emojiPalettesView.isGone = false
+            // Keyhaven: the view is inflated lazily, after insets were applied, so it would miss the
+            // navigation bar padding and its bottom row would sit behind the navigation bar
+            inputView.emojiPalettesView.requestApplyInsets()
         }
 
         override fun setClipboardKeyboard() {
@@ -594,6 +597,7 @@ class KeyboardSwitcher private constructor() {
                 latinIME.currentInputEditorInfo, latinIME.mKeyboardActionListener
             )
             inputView.clipboardHistoryView.isGone = false
+            inputView.clipboardHistoryView.requestApplyInsets() // Keyhaven: see setEmojiKeyboard
         }
 
         override fun setNumpadKeyboard() {

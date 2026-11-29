@@ -73,6 +73,9 @@ fun getHasLocalizedNumberRow(subtype: InputMethodSubtype, prefs: SharedPreferenc
         ?: prefs.getBoolean(Settings.PREF_LOCALIZED_NUMBER_ROW, Defaults.PREF_LOCALIZED_NUMBER_ROW)
 
 fun getPopupKeyOrder(subtype: InputMethodSubtype, prefs: SharedPreferences): List<String> {
+    // Keyhaven: in Code mode a long-press offers only the letter's code symbols (hinted one first, under
+    // the finger), not accented letters or symbols from other layouts
+    if (helium314.keyboard.keyhaven.code.CodeMode.isOn(prefs)) return listOf(POPUP_KEYS_LAYOUT)
     val string = subtype.getExtraValueOf(ExtraValue.POPUP_ORDER)
         ?: prefs.getString(Settings.PREF_POPUP_KEYS_ORDER, Defaults.PREF_POPUP_KEYS_ORDER)!!
     return getEnabledPopupKeys(string)

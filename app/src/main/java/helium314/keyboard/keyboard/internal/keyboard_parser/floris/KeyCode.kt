@@ -31,7 +31,7 @@ object KeyCode {
     const val FN_LOCK =                       -6
     const val DELETE =                        -7
     const val DELETE_WORD =                   -8
-    //const val FORWARD_DELETE =                -9
+    const val FORWARD_DELETE =                 -9 // Keyhaven: delete the character after the cursor (Code mode "del" key)
     //const val FORWARD_DELETE_WORD =          -10
     const val SHIFT =                        -11
     const val CAPS_LOCK =                    -13
@@ -213,7 +213,7 @@ object KeyCode {
         MEDIA_PREVIOUS, VOL_UP, VOL_DOWN, MUTE, F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, BACK,
         TIMESTAMP, CTRL_LEFT, CTRL_RIGHT, ALT_LEFT, ALT_RIGHT, META_LEFT, META_RIGHT, SEND_INTENT_ONE, SEND_INTENT_TWO,
         SEND_INTENT_THREE, EMOJI_SEARCH, INLINE_EMOJI_SEARCH_DONE, META_LOCK,
-        BACKGROUND_GATHERING, BACKGROUND_GATHERING_TEMP_OFF, DPAD, GIF, CODE_MODE,
+        BACKGROUND_GATHERING, BACKGROUND_GATHERING_TEMP_OFF, DPAD, GIF, CODE_MODE, FORWARD_DELETE,
         -> this
 
         KEY_REPEAT if (longPress) -> this
@@ -250,6 +250,7 @@ object KeyCode {
         PAGE_UP -> KeyEvent.KEYCODE_PAGE_UP
         PAGE_DOWN -> KeyEvent.KEYCODE_PAGE_DOWN
         ESCAPE -> KeyEvent.KEYCODE_ESCAPE
+        FORWARD_DELETE -> KeyEvent.KEYCODE_FORWARD_DEL
         INSERT -> KeyEvent.KEYCODE_INSERT
         SLEEP -> KeyEvent.KEYCODE_SLEEP
         MEDIA_PLAY -> KeyEvent.KEYCODE_MEDIA_PLAY

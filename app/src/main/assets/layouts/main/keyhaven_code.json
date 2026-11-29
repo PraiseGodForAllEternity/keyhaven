@@ -1,15 +1,16 @@
-// Keyhaven Code mode: a row of terminal/editor keys on top, then QWERTY with a symbol on every letter
-// (long-press, shown as a hint). Ctrl and Alt apply to the next key, so ctrl then c sends Ctrl+C.
 [
+// Keyhaven Code mode: a row of terminal/editor keys on top, then QWERTY with a symbol on every letter
+// (long-press, shown as a hint). Ctrl and Alt apply to the next key, so ctrl then c sends Ctrl+C. "DEL" deletes forward.
   [
-    { "label": "esc", "type": "function", "width": 0.125 },
-    { "label": "tab", "type": "function", "width": 0.125 },
-    { "label": "ctrl", "type": "function", "width": 0.125 },
-    { "label": "alt", "type": "function", "width": 0.125 },
-    { "label": "left", "type": "function", "width": 0.125 },
-    { "label": "down", "type": "function", "width": 0.125 },
-    { "label": "up", "type": "function", "width": 0.125 },
-    { "label": "right", "type": "function", "width": 0.125 }
+    { "label": "esc", "type": "function", "width": 0.111 },
+    { "label": "tab", "type": "function", "width": 0.111 },
+    { "label": "ctrl", "type": "function", "width": 0.111 },
+    { "label": "alt", "type": "function", "width": 0.111 },
+    { "label": "left", "type": "function", "width": 0.111 },
+    { "label": "down", "type": "function", "width": 0.111 },
+    { "label": "up", "type": "function", "width": 0.111 },
+    { "label": "right", "type": "function", "width": 0.111 },
+    { "label": "DEL", "code": -9, "type": "function", "width": 0.111 }
   ],
   [
     { "label": "q", "popup": { "relevant": [ { "label": "!" } ] } },

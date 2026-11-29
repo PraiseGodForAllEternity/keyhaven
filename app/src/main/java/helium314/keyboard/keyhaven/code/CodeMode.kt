@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.core.content.edit
 import helium314.keyboard.keyboard.KeyboardLayoutSet
 import helium314.keyboard.keyboard.KeyboardSwitcher
+import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.utils.prefs
 
@@ -27,7 +28,8 @@ object CodeMode {
         context.prefs().edit { putBoolean(PREF, on) }
         // the layout and settings change: rebuild keyboards from scratch
         KeyboardLayoutSet.onKeyboardThemeChanged()
-        KeyboardSwitcher.getInstance().setThemeNeedsReload()
+        if (context is LatinIME) context.reloadKeyboardInPlace() // keeps the keyboard on screen
+        else KeyboardSwitcher.getInstance().setThemeNeedsReload()
         Toast.makeText(context, if (on) R.string.code_mode_on else R.string.code_mode_off, Toast.LENGTH_SHORT).show()
     }
 }

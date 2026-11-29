@@ -227,8 +227,10 @@ final class SuggestionStripLayoutHelper {
     }
 
     static boolean shouldOmitTypedWord(InputStyle inputStyle, boolean gestureFloatingPreviewTextEnabled, boolean shouldShowUiToAcceptTypedWord) {
-        boolean omitTypedWord = (inputStyle == InputStyle.TYPING)
-                || (inputStyle == InputStyle.TAIL_BATCH)
+        // Keyhaven: while typing, keep the typed word in the strip (like Gboard and the original AOSP keyboard),
+        // next to the autocorrection, so one tap keeps what you typed and a long-press saves it to the dictionary.
+        // Upstream also omits it for InputStyle.TYPING.
+        boolean omitTypedWord = (inputStyle == InputStyle.TAIL_BATCH)
                 || (inputStyle == InputStyle.UPDATE_BATCH && gestureFloatingPreviewTextEnabled);
         return shouldShowUiToAcceptTypedWord && omitTypedWord;
     }

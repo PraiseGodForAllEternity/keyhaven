@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -37,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,12 +68,13 @@ fun TypingTestScreen(onClickBack: () -> Unit) {
     val ctx = LocalContext.current
     var keyboardName by remember { mutableStateOf(TypingTestStore.currentKeyboardName(ctx)) }
     var results by remember { mutableStateOf(TypingTestStore.load(ctx)) }
-    var round by remember { mutableStateOf<List<String>>(emptyList()) }
-    var index by remember { mutableIntStateOf(0) }
+    // round, position and finished state survive rotation and dark mode switches (the activity is recreated)
+    var round by rememberSaveable { mutableStateOf(ArrayList<String>()) }
+    var index by rememberSaveable { mutableIntStateOf(0) }
     var text by remember { mutableStateOf("") }
     var recorder by remember { mutableStateOf<TrialRecorder?>(null) }
     var lastResult by remember { mutableStateOf<TrialResult?>(null) }
-    var roundFinished by remember { mutableStateOf(false) }
+    var roundFinished by rememberSaveable { mutableStateOf(false) }
     var showClearDialog by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
 
@@ -87,8 +90,11 @@ fun TypingTestScreen(onClickBack: () -> Unit) {
         recorder = TrialRecorder(round[i])
     }
 
+    // after recreation the round is restored but the phrase timer isn't: restart the current phrase
+    LaunchedEffect(Unit) { if (round.isNotEmpty() && recorder == null) startPhrase(index.coerceIn(0, round.size - 1)) }
+
     fun startRound() {
-        round = TYPING_TEST_PHRASES.shuffled().take(PHRASES_PER_ROUND)
+        round = ArrayList(TYPING_TEST_PHRASES.shuffled().take(PHRASES_PER_ROUND))
         roundFinished = false
         lastResult = null
         startPhrase(0)
@@ -96,7 +102,7 @@ fun TypingTestScreen(onClickBack: () -> Unit) {
 
     fun advance() {
         if (index + 1 < round.size) startPhrase(index + 1)
-        else { round = emptyList(); recorder = null; roundFinished = true }
+        else { round = ArrayList(); recorder = null; roundFinished = true }
     }
 
     fun finishPhrase() {
@@ -126,6 +132,9 @@ fun TypingTestScreen(onClickBack: () -> Unit) {
         Column(
             Modifier
                 .padding(innerPadding)
+                // innerPadding (safeDrawing) already includes the keyboard; without consuming it here,
+                // imePadding would leave room for the keyboard twice and squeeze the phrase out of view
+                .consumeWindowInsets(innerPadding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),

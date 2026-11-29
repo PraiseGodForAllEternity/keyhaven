@@ -3,6 +3,15 @@ Keyhaven is a private Android keyboard that keeps your typing on your phone. The
 It is a fork of [HeliBoard](https://github.com/HeliBorg/HeliBoard) (GPL-3.0). Planned additions: Gboard-style typing feel and
 accuracy tuning, a full theme editor, a coding layout, and GIF search through a separate, optional add-on app (the keyboard itself never goes online).
 
+## Verifying downloads
+Both apps in each [release](https://github.com/PraiseGodForAllEternity/keyhaven/releases) (Keyhaven and KeyhavenGifs) are signed with the same key. Its SHA-256 certificate fingerprint is:
+
+```
+63:DB:B6:F3:C3:25:E2:ED:BD:91:83:41:8A:A7:38:60:2F:48:1F:99:0B:3D:A1:41:76:89:B8:5A:D3:02:26:A2
+```
+
+You can check it with `apksigner verify --print-certs Keyhaven_X.Y.Z-release.apk`, or with [AppVerifier](https://github.com/soupslurpr/AppVerifier). Obtainium can also pin it.
+
 Everything below is the original HeliBoard README.
 
 ---

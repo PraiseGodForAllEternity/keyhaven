@@ -5,6 +5,9 @@
  */
 package helium314.keyboard.latin.suggestions
 
+import helium314.keyboard.latin.RichInputMethodManager
+import android.widget.Toast
+import android.provider.UserDictionary
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
@@ -393,6 +396,11 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             val type = suggestedWords.getInfo(index).sourceDict
             if (type == Dictionary.DICTIONARY_USER_TYPED || type == Dictionary.DICTIONARY_HARDCODED)
                 showIcon = false
+            // Keyhaven: long-press the word you typed to save it to your personal dictionary,
+            // so it's suggested and no longer autocorrected
+            if (type == Dictionary.DICTIONARY_USER_TYPED && !suggestedWords.typedWordValid
+                    && addTypedWordToDictionary(suggestedWords.getInfo(index).word))
+                return true
         }
         if (showIcon) {
             val icon = KeyboardIconsSet.instance.getNewDrawable(KeyboardIconsSet.NAME_BIN, context)!!
@@ -427,6 +435,16 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             return true
         }
         return showMoreSuggestions()
+    }
+
+    /** Keyhaven: saves [word] to the personal dictionary for the current language; true if saved. */
+    private fun addTypedWordToDictionary(word: String): Boolean {
+        if (word.length < 2 || word.any { it.isWhitespace() }) return false
+        val locale = RichInputMethodManager.getInstance().currentSubtypeLocale
+        // the system user dictionary can be missing on some devices, see DictionaryFacilitatorImpl
+        val ok = runCatching { UserDictionary.Words.addWord(context, word, 250, null, locale) }.isSuccess
+        if (ok) Toast.makeText(context, context.getString(R.string.keyhaven_word_added, word), Toast.LENGTH_SHORT).show()
+        return ok
     }
 
     private fun showMoreSuggestions(): Boolean {

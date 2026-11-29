@@ -3,7 +3,9 @@ package io.github.praisegodforalleternity.keyhaven.gifs
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -11,6 +13,7 @@ import android.text.InputType
 import android.text.method.PasswordTransformationMethod
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
@@ -90,7 +93,8 @@ class SetupActivity : Activity() {
         }
         column.addView(group)
 
-        status = text(R.string.setup_privacy, 14f)
+        // result of "Save and test"; empty until then (the privacy note is shown below it once)
+        status = text(R.string.setup_privacy, 14f).apply { text = "" }
         column.addView(Button(this).apply {
             setText(R.string.setup_save)
             setOnClickListener {
@@ -104,7 +108,20 @@ class SetupActivity : Activity() {
         column.addView(status)
         column.addView(text(R.string.setup_privacy, 13f))
 
-        setContentView(ScrollView(this).apply { addView(column) })
+        // The screen has its own title, so no action bar. On Android 15+ apps draw behind the system bars,
+        // so pad the content to keep it clear of the status and navigation bars.
+        actionBar?.hide()
+        // dark status bar icons on the light background (light mode only)
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        if (!night && Build.VERSION.SDK_INT >= 23) {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = window.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        }
+        setContentView(ScrollView(this).apply {
+            fitsSystemWindows = true
+            clipToPadding = false
+            addView(column)
+        })
     }
 
     private fun test(key: String, filter: String) {

@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +53,7 @@ import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.UncachedInputMethodManagerUtils
 import helium314.keyboard.settings.SettingsActivity
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
@@ -76,11 +78,23 @@ fun HomeScreen(
     var tryText by rememberSaveable { mutableStateOf("") }
 
     // re-check when coming back, e.g. after switching keyboards or setting up the GIF add-on
+    var resumes by remember { mutableStateOf(0) }
     LifecycleResumeEffect(Unit) {
         isActive = UncachedInputMethodManagerUtils.isThisImeCurrent(ctx, imm)
+        resumes++
         onPauseOrDispose { }
     }
-    LaunchedEffect(Unit) { gifStatus = withContext(Dispatchers.IO) { GifAddonClient.status(ctx) } }
+    LaunchedEffect(resumes) { gifStatus = withContext(Dispatchers.IO) { GifAddonClient.status(ctx) } }
+    // the system keyboard picker ("Switch keyboard") is a dialog: the screen isn't paused, it only loses
+    // focus, so also re-check when focus comes back. The new keyboard is applied a moment after the
+    // dialog closes, so check once more shortly after.
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(windowFocused) {
+        if (!windowFocused) return@LaunchedEffect
+        isActive = UncachedInputMethodManagerUtils.isThisImeCurrent(ctx, imm)
+        delay(500)
+        isActive = UncachedInputMethodManagerUtils.isThisImeCurrent(ctx, imm)
+    }
 
     Column(
         Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()
