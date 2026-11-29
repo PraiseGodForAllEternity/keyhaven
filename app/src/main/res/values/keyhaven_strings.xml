@@ -21,6 +21,26 @@
     <string name="typing_test_share">Share results (CSV)</string>
     <string name="typing_test_clear">Clear all results</string>
     <string name="typing_test_clear_confirm">Delete all typing test results? This cannot be undone.</string>
+    <!-- GIFs (toolbar key name must match the lower case ToolbarKey name) -->
+    <string name="gif">GIF</string>
+    <string name="gif_search_placeholder">Search KLIPY</string>
+    <string name="gif_recent">Recent</string>
+    <string name="gif_favorites">Favorites</string>
+    <string name="gif_trending">Trending</string>
+    <string name="gif_powered_by">Powered by KLIPY</string>
+    <string name="gif_none_recent">GIFs you send show up here.</string>
+    <string name="gif_none_favorites">Long-press a GIF to save it here.</string>
+    <string name="gif_no_results">No GIFs found.</string>
+    <string name="gif_error">Couldn\'t load GIFs: %s</string>
+    <string name="gif_addon_missing">GIFs need the free Keyhaven GIF add-on. The keyboard itself never goes online; the add-on only receives the words you type into the GIF search box.</string>
+    <string name="gif_addon_get">Get the GIF add-on</string>
+    <string name="gif_addon_setup_needed">The GIF add-on needs a KLIPY API key before it can search.</string>
+    <string name="gif_addon_setup">Set up the GIF add-on</string>
+    <string name="gif_addon_wrong_signature">This GIF add-on was signed with a different key than Keyhaven. Install both from the same place (for example both from GitHub releases).</string>
+    <string name="gif_sending">Sending…</string>
+    <string name="gif_link_copied">This app doesn\'t accept GIFs from keyboards. The GIF link was copied, so you can paste it.</string>
+    <string name="gif_favorite_added">Saved to favorites</string>
+    <string name="gif_favorite_removed">Removed from favorites</string>
     <string name="keyhaven_learn_touch">Learn where you tap</string>
     <string name="keyhaven_learn_touch_summary">Adjusts each key\'s center to where your fingers actually land, for fewer wrong letters. Stores only per-key averages on this phone, never what you type. Off in incognito and password fields.</string>
     <string name="keyhaven_reset_touch">Reset learned tap positions</string>

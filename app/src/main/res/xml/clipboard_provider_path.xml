@@ -3,4 +3,8 @@
     <files-path
         name="clipboard_data"
         path="clipboard/"/>
+    <!-- Keyhaven: GIFs being sent into apps (deleted after an hour) -->
+    <files-path
+        name="gif_data"
+        path="gifs/"/>
 </paths>

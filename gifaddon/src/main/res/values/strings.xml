@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="app_name">Keyhaven GIFs</string>
+    <string name="setup_title">Keyhaven GIF add-on</string>
+    <string name="setup_intro">This add-on lets the Keyhaven keyboard search and send GIFs from KLIPY. It is the only Keyhaven app with internet access, and the keyboard only ever sends it the words you type into the GIF search box. It sends KLIPY no user ID.</string>
+    <string name="setup_key_label">KLIPY API key</string>
+    <string name="setup_key_help">Create a free key in the KLIPY partner panel (API Keys). Testing keys allow 100 requests per hour; you can request a production key there for free.</string>
+    <string name="setup_open_klipy">Open KLIPY developer site</string>
+    <string name="setup_filter_label">Content filter</string>
+    <string name="setup_filter_off">Off</string>
+    <string name="setup_filter_low">Low</string>
+    <string name="setup_filter_medium">Medium (recommended)</string>
+    <string name="setup_filter_high">High (strictest)</string>
+    <string name="setup_save">Save and test</string>
+    <string name="setup_testing">Testing…</string>
+    <string name="setup_ok">Working. Open the GIF button in the Keyhaven toolbar to start.</string>
+    <string name="setup_error">Could not reach KLIPY: %s</string>
+    <string name="setup_no_key">Enter your API key first.</string>
+    <string name="setup_privacy">GIFs are downloaded only to show and send them, and deleted again within an hour. Powered by KLIPY.</string>
+</resources>

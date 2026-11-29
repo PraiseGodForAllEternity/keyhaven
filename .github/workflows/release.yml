@@ -48,16 +48,19 @@ jobs:
       - name: Check the keyboard has no internet permission
         run: bash .github/scripts/check-no-internet.sh app/build/outputs/apk/release/*.apk
 
-      - name: Verify signature
+      - name: Verify signatures
         run: |
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)apksigner"
-          "$apksigner" verify --print-certs app/build/outputs/apk/release/*.apk
+          "$apksigner" verify app/build/outputs/apk/release/*.apk
+          "$apksigner" verify gifaddon/build/outputs/apk/release/*.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Keyhaven-release
-          path: app/build/outputs/apk/release/*.apk
+          path: |
+            app/build/outputs/apk/release/*.apk
+            gifaddon/build/outputs/apk/release/*.apk
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -68,5 +71,5 @@ jobs:
           prev="$(gh release list --limit 1 --exclude-drafts --json tagName --jq '.[0].tagName // empty')"
           start=()
           if [ -n "$prev" ]; then start=(--notes-start-tag "$prev"); fi
-          gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/*.apk \
+          gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/*.apk gifaddon/build/outputs/apk/release/*.apk \
             --title "Keyhaven $GITHUB_REF_NAME" --generate-notes "${start[@]}"
