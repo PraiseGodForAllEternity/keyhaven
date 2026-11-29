@@ -21,5 +21,10 @@
     <string name="typing_test_share">Share results (CSV)</string>
     <string name="typing_test_clear">Clear all results</string>
     <string name="typing_test_clear_confirm">Delete all typing test results? This cannot be undone.</string>
+    <string name="keyhaven_learn_touch">Learn where you tap</string>
+    <string name="keyhaven_learn_touch_summary">Adjusts each key\'s center to where your fingers actually land, for fewer wrong letters. Stores only per-key averages on this phone, never what you type. Off in incognito and password fields.</string>
+    <string name="keyhaven_reset_touch">Reset learned tap positions</string>
+    <string name="keyhaven_reset_touch_summary">Taps learned so far: %d</string>
+    <string name="keyhaven_reset_touch_confirm">Forget all learned tap positions and go back to the default key centers?</string>
     <string name="typing_test_privacy">Results are stored only on this phone. Sharing sends them only where you choose.</string>
 </resources>

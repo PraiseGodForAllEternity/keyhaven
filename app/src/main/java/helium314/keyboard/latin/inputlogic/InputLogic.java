@@ -28,6 +28,7 @@ import androidx.annotation.Nullable;
 import helium314.keyboard.compat.AppWorkarounds;
 import helium314.keyboard.event.Event;
 import helium314.keyboard.event.InputTransaction;
+import helium314.keyboard.keyhaven.touch.TouchLearner;
 import helium314.keyboard.keyboard.Keyboard;
 import helium314.keyboard.keyboard.KeyboardElement;
 import helium314.keyboard.keyboard.KeyboardLayoutSet;
@@ -1884,6 +1885,7 @@ public final class InputLogic {
      * @param inputTransaction The transaction in progress.
      */
     private void revertCommit(final InputTransaction inputTransaction) {
+        TouchLearner.INSTANCE.dropPending(); // Keyhaven: don't learn from an autocorrection the user undid
         final CharSequence originallyTypedWord = mLastComposedWord.mTypedWord;
         final CharSequence committedWord = mLastComposedWord.mCommittedWord;
         final String committedWordString = committedWord.toString();
@@ -2428,6 +2430,10 @@ public final class InputLogic {
         // what user typed. Note: currently this is done much later in
         // LastComposedWord#didCommitTypedWord by string equality of the remembered
         // strings.
+        // Keyhaven: learn where the user taps each key (stores only per-key averages, never text)
+        TouchLearner.INSTANCE.onWordCommitted(mLatinIME, mWordComposer.getTypedWord(), chosenWord,
+                mWordComposer.getInputPointers(), mWordComposer.isBatchMode(), mWordComposer.isResumed(),
+                settingsValues.mIncognitoModeEnabled);
         mLastComposedWord = mWordComposer.commitWord(commitType, chosenWord, separatorString, ngramContext);
         if (DebugFlags.DEBUG_ENABLED) {
             long runTimeMillis = SystemClock.elapsedRealtime() - startTimeMillis;

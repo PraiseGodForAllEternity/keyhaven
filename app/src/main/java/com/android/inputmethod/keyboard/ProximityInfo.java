@@ -10,8 +10,11 @@ import android.graphics.Rect;
 import helium314.keyboard.latin.utils.Log;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import helium314.keyboard.keyboard.Key;
+import helium314.keyboard.keyhaven.touch.TouchLearner;
+import helium314.keyboard.keyhaven.touch.TouchModel;
 import helium314.keyboard.keyboard.internal.TouchPositionCorrection;
 import helium314.keyboard.latin.common.Constants;
 import helium314.keyboard.latin.utils.JniUtils;
@@ -48,12 +51,26 @@ public class ProximityInfo {
     private final List<Key> mSortedKeys;
     @NonNull
     private final List<Key>[] mGridNeighbors;
+    @Nullable
+    private final String mTouchModelKey;
 
     @SuppressWarnings("unchecked")
     public ProximityInfo(final int gridWidth, final int gridHeight, final int minWidth, final int height,
             final int mostCommonKeyWidth, final int mostCommonKeyHeight,
             @NonNull final List<Key> sortedKeys,
             @NonNull final TouchPositionCorrection touchPositionCorrection) {
+        this(gridWidth, gridHeight, minWidth, height, mostCommonKeyWidth, mostCommonKeyHeight,
+                sortedKeys, touchPositionCorrection, null);
+    }
+
+    /** @param touchModelKey Keyhaven: key into the personal touch model, or null to not apply it */
+    @SuppressWarnings("unchecked")
+    public ProximityInfo(final int gridWidth, final int gridHeight, final int minWidth, final int height,
+            final int mostCommonKeyWidth, final int mostCommonKeyHeight,
+            @NonNull final List<Key> sortedKeys,
+            @NonNull final TouchPositionCorrection touchPositionCorrection,
+            @Nullable final String touchModelKey) {
+        mTouchModelKey = touchModelKey;
         mGridWidth = gridWidth;
         mGridHeight = gridHeight;
         mGridSize = mGridWidth * mGridHeight;
@@ -186,16 +203,26 @@ public class ProximityInfo {
                 sweetSpotCenterYs[infoIndex] = hitBox.exactCenterY();
                 sweetSpotRadii[infoIndex] = defaultRadius;
                 final int row = hitBox.top / mMostCommonKeyHeight;
+                final int hitBoxWidth = hitBox.width();
+                final int hitBoxHeight = hitBox.height();
+                final float defaultDy = row < rows ? touchPositionCorrection.getY(row) : 0f;
                 if (row < rows) {
-                    final int hitBoxWidth = hitBox.width();
-                    final int hitBoxHeight = hitBox.height();
                     final float hitBoxDiagonal = (float)Math.hypot(hitBoxWidth, hitBoxHeight);
                     sweetSpotCenterXs[infoIndex] +=
                             touchPositionCorrection.getX(row) * hitBoxWidth;
-                    sweetSpotCenterYs[infoIndex] +=
-                            touchPositionCorrection.getY(row) * hitBoxHeight;
+                    sweetSpotCenterYs[infoIndex] += defaultDy * hitBoxHeight;
                     sweetSpotRadii[infoIndex] =
                             touchPositionCorrection.getRadius(row) * hitBoxDiagonal;
+                }
+                // Keyhaven: move letter keys' sweet spots toward where this user actually taps them
+                if (mTouchModelKey != null && Character.isLetter(key.getCode())) {
+                    final TouchModel.Offset learned = TouchLearner.INSTANCE.getModel()
+                            .offsetFor(mTouchModelKey, Character.toLowerCase(key.getCode()));
+                    if (learned != null) {
+                        final kotlin.Pair<Float, Float> d = TouchModel.Companion.blend(defaultDy, learned);
+                        sweetSpotCenterXs[infoIndex] = hitBox.exactCenterX() + d.getFirst() * hitBoxWidth;
+                        sweetSpotCenterYs[infoIndex] = hitBox.exactCenterY() + d.getSecond() * hitBoxHeight;
+                    }
                 }
                 if (DEBUG) {
                     Log.d(TAG, String.format(Locale.US,

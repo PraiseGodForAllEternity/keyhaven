@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import helium314.keyboard.keyboard.KeyboardSwitcher
+import helium314.keyboard.keyhaven.touch.TouchLearner
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.permissions.PermissionsUtil
 import helium314.keyboard.latin.settings.Defaults
@@ -68,6 +69,8 @@ fun TextCorrectionScreen(
         if (autocorrectEnabled) Settings.PREF_AUTOCORRECT_CAPITALIZED_SUGGESTION else null,
         if (autocorrectEnabled) Settings.PREF_AUTO_CORRECT_CONFIDENCE else null,
         if (autocorrectEnabled) Settings.PREF_BACKSPACE_REVERTS_AUTOCORRECT else null,
+        TouchLearner.PREF_LEARN_TOUCH, // Keyhaven
+        if (prefs.getBoolean(TouchLearner.PREF_LEARN_TOUCH, TouchLearner.DEFAULT_LEARN_TOUCH)) KEYHAVEN_RESET_TOUCH else null,
         Settings.PREF_AUTO_CAP,
         R.string.settings_category_space,
         Settings.PREF_KEY_USE_DOUBLE_SPACE_PERIOD,
@@ -104,7 +107,31 @@ fun TextCorrectionScreen(
     )
 }
 
+private const val KEYHAVEN_RESET_TOUCH = "keyhaven_reset_touch"
+
 fun createCorrectionSettings(context: Context) = listOf(
+    // Keyhaven: personal touch model
+    Setting(context, TouchLearner.PREF_LEARN_TOUCH,
+        R.string.keyhaven_learn_touch, R.string.keyhaven_learn_touch_summary
+    ) {
+        SwitchPreference(it, TouchLearner.DEFAULT_LEARN_TOUCH)
+    },
+    Setting(context, KEYHAVEN_RESET_TOUCH, R.string.keyhaven_reset_touch) {
+        val ctx = LocalContext.current
+        TouchLearner.ensureLoaded(ctx)
+        var showDialog by rememberSaveable { mutableStateOf(false) }
+        Preference(
+            name = stringResource(R.string.keyhaven_reset_touch),
+            description = stringResource(R.string.keyhaven_reset_touch_summary, TouchLearner.model.totalTaps()),
+            onClick = { showDialog = true },
+        )
+        if (showDialog)
+            ConfirmationDialog(
+                onDismissRequest = { showDialog = false },
+                onConfirmed = { TouchLearner.reset(ctx) },
+                content = { Text(stringResource(R.string.keyhaven_reset_touch_confirm)) },
+            )
+    },
     Setting(context, SettingsWithoutKey.EDIT_PERSONAL_DICTIONARY, R.string.edit_personal_dictionary) {
         Preference(
             name = stringResource(R.string.edit_personal_dictionary),

@@ -14,6 +14,8 @@ import androidx.annotation.Nullable;
 import com.android.inputmethod.keyboard.ProximityInfo;
 
 import helium314.keyboard.keyboard.internal.KeyVisualAttributes;
+import helium314.keyboard.keyboard.internal.TouchPositionCorrection;
+import helium314.keyboard.keyhaven.touch.TouchLearner;
 import helium314.keyboard.keyboard.internal.KeyboardIconsSet;
 import helium314.keyboard.keyboard.internal.KeyboardParams;
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode;
@@ -87,7 +89,17 @@ public class Keyboard {
     private final SparseArray<Key> mKeyCache = new SparseArray<>();
 
     @NonNull
-    private final ProximityInfo mProximityInfo;
+    private ProximityInfo mProximityInfo;
+
+    // Keyhaven: the proximity info is rebuilt when the personal touch model has new data
+    @NonNull private final TouchPositionCorrection mTouchPositionCorrection;
+    private final int mGridWidth;
+    private final int mGridHeight;
+    @Nullable private final String mTouchModelKey;
+    private int mTouchModelVersion;
+    // keeps the previous native proximity info alive until the next rebuild, in case a suggestion
+    // lookup on another thread still uses its native handle
+    @Nullable private ProximityInfo mPreviousProximityInfo;
 
     private final boolean mProximityCharsCorrectionEnabled;
 
@@ -111,10 +123,19 @@ public class Keyboard {
         mAltCodeKeysWhileTyping = Collections.unmodifiableList(params.mAltCodeKeysWhileTyping);
         mIconsSet = params.mIconsSet;
 
-        mProximityInfo = new ProximityInfo(params.GRID_WIDTH, params.GRID_HEIGHT,
-                mOccupiedWidth, mOccupiedHeight, mMostCommonKeyWidth, mMostCommonKeyHeight,
-                mSortedKeys, params.mTouchPositionCorrection);
+        mTouchPositionCorrection = params.mTouchPositionCorrection;
+        mGridWidth = params.GRID_WIDTH;
+        mGridHeight = params.GRID_HEIGHT;
+        mTouchModelKey = mId.getElement().isAlphabet() ? TouchLearner.INSTANCE.modelKey(this) : null;
+        mTouchModelVersion = TouchLearner.INSTANCE.getModel().getVersion();
+        mProximityInfo = createProximityInfo();
         mProximityCharsCorrectionEnabled = params.mProximityCharsCorrectionEnabled;
+    }
+
+    private ProximityInfo createProximityInfo() {
+        return new ProximityInfo(mGridWidth, mGridHeight,
+                mOccupiedWidth, mOccupiedHeight, mMostCommonKeyWidth, mMostCommonKeyHeight,
+                mSortedKeys, mTouchPositionCorrection, mTouchModelKey);
     }
 
     protected Keyboard(@NonNull final Keyboard keyboard) {
@@ -138,6 +159,11 @@ public class Keyboard {
         mIconsSet = keyboard.mIconsSet;
 
         mProximityInfo = keyboard.mProximityInfo;
+        mTouchPositionCorrection = keyboard.mTouchPositionCorrection;
+        mGridWidth = keyboard.mGridWidth;
+        mGridHeight = keyboard.mGridHeight;
+        mTouchModelKey = null; // copies (popups, emoji pages) don't need personal sweet spots
+        mTouchModelVersion = keyboard.mTouchModelVersion;
         mProximityCharsCorrectionEnabled = keyboard.mProximityCharsCorrectionEnabled;
     }
 
@@ -155,6 +181,18 @@ public class Keyboard {
 
     @NonNull
     public ProximityInfo getProximityInfo() {
+        if (mTouchModelKey != null) {
+            final int version = TouchLearner.INSTANCE.getModel().getVersion();
+            if (version != mTouchModelVersion) {
+                synchronized (this) {
+                    if (version != mTouchModelVersion) {
+                        mTouchModelVersion = version;
+                        mPreviousProximityInfo = mProximityInfo;
+                        mProximityInfo = createProximityInfo();
+                    }
+                }
+            }
+        }
         return mProximityInfo;
     }
 

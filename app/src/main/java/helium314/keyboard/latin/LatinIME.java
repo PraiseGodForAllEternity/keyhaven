@@ -44,6 +44,7 @@ import helium314.keyboard.event.InputTransaction;
 import helium314.keyboard.keyboard.KeyboardId;
 import helium314.keyboard.keyboard.KeyboardLayoutSet;
 import helium314.keyboard.keyboard.KeyboardSwitcher;
+import helium314.keyboard.keyhaven.touch.TouchLearner;
 import helium314.keyboard.keyboard.MainKeyboardView;
 import helium314.keyboard.latin.common.ColorType;
 import helium314.keyboard.latin.common.Constants;
@@ -494,6 +495,7 @@ public class LatinIME extends InputMethodService implements
         mStatsUtilsManager.onCreate(this, mDictionaryFacilitator);
         mDisplayContext = KtxKt.getDisplayContext(this);
         KeyboardSwitcher.init(this);
+        TouchLearner.INSTANCE.ensureLoaded(this); // Keyhaven personal touch model
         super.onCreate();
 
         loadSettings();
@@ -946,6 +948,7 @@ public class LatinIME extends InputMethodService implements
         super.onFinishInputView(finishingInput);
         Log.i(TAG, "onFinishInputView");
         cleanupInternalStateForFinishInput();
+        TouchLearner.INSTANCE.onKeyboardHidden(this); // Keyhaven: publish and save learned touch data
     }
 
     private void cleanupInternalStateForFinishInput() {

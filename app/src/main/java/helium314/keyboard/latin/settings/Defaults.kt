@@ -64,7 +64,9 @@ object Defaults {
     @JvmField
     var PREF_POPUP_ON = true
     const val PREF_AUTO_CORRECTION = true
-    const val PREF_MORE_AUTO_CORRECTION = false
+    // Keyhaven: on by default, like Gboard, which autocorrects even where the app's text box doesn't ask for it.
+    // Web addresses and email fields are still excluded (see SettingsValues).
+    const val PREF_MORE_AUTO_CORRECTION = true
     const val PREF_AUTO_CORRECT_CONFIDENCE = 0.24f
     const val PREF_AUTOCORRECT_SHORTCUTS = true
     const val PREF_BACKSPACE_REVERTS_AUTOCORRECT = true
