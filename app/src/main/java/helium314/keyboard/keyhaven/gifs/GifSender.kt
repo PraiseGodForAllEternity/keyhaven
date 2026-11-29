@@ -59,11 +59,38 @@ class GifSender(private val latinIME: LatinIME) : BroadcastReceiver() {
                 Log.w(TAG, "commitContent failed", e)
             }
         }
+        // the app doesn't take GIFs from keyboards (e.g. GrapheneOS Messaging): share the GIF to it instead
+        if (!sent) sent = shareToApp(file, editorInfo.packageName)
         if (!sent && url != null) {
             val clipboard = latinIME.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             clipboard?.setPrimaryClip(ClipData.newPlainText("GIF", url))
             Toast.makeText(latinIME, R.string.gif_link_copied, Toast.LENGTH_LONG).show()
         }
+    }
+
+    /**
+     * Opens Android's share flow with the GIF attached, aimed at the app the user is typing in if it
+     * can receive shared images (it then shows its own "send to" screen), otherwise the share sheet.
+     * Only that one file is shared, with temporary read access.
+     */
+    private fun shareToApp(file: File, targetPackage: String?): Boolean = try {
+        val uri = FileProvider.getUriForFile(latinIME, latinIME.getString(R.string.clipboard_provider_authority), file)
+        val share = Intent(Intent.ACTION_SEND).setType("image/gif")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        share.clipData = ClipData.newRawUri("GIF", uri) // makes the read grant reach the receiving app
+        val direct = targetPackage?.let { Intent(share).setPackage(it) }
+        if (direct != null && direct.resolveActivity(latinIME.packageManager) != null) {
+            latinIME.startActivity(direct)
+        } else {
+            latinIME.startActivity(Intent.createChooser(share, null)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        }
+        Toast.makeText(latinIME, R.string.gif_shared_instead, Toast.LENGTH_LONG).show()
+        true
+    } catch (e: Exception) {
+        Log.w(TAG, "sharing the GIF failed", e)
+        false
     }
 
     companion object {

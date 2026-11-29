@@ -39,6 +39,7 @@
     <string name="gif_addon_wrong_signature">This GIF add-on was signed with a different key than Keyhaven. Install both from the same place (for example both from GitHub releases).</string>
     <string name="gif_sending">Sending…</string>
     <string name="gif_link_copied">This app doesn\'t accept GIFs from keyboards. The GIF link was copied, so you can paste it.</string>
+    <string name="gif_shared_instead">This app doesn\'t take GIFs from keyboards, so the GIF was shared to it instead.</string>
     <string name="gif_favorite_added">Saved to favorites</string>
     <string name="gif_favorite_removed">Removed from favorites</string>
     <string name="keyhaven_learn_touch">Learn where you tap</string>
