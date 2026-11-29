@@ -72,6 +72,8 @@ public class SettingsValues {
     public final boolean mShowsNumberRow;
     /** Keyhaven Code mode: code layout, number row, no autocorrect / auto-caps / auto-space / learning */
     public final boolean mCodeMode;
+    /** Keyhaven Code mode: close brackets and quotes automatically */
+    public final boolean mCodeAutoClose;
     public final boolean mShowsNumberRowInSymbols;
     public final boolean mLocalizedNumberRow;
     public final boolean mShowNumberRowHints;
@@ -194,6 +196,7 @@ public class SettingsValues {
         mToolbarSwipeDownToHide = prefs.getBoolean(Settings.PREF_TOOLBAR_SWIPE_DOWN_TO_HIDE, Defaults.PREF_TOOLBAR_SWIPE_DOWN_TO_HIDE);
         mToolbarHidingGlobal = mIsLocked || prefs.getBoolean(Settings.PREF_TOOLBAR_HIDING_GLOBAL, Defaults.PREF_TOOLBAR_HIDING_GLOBAL);
         mCodeMode = CodeMode.INSTANCE.isOn(prefs);
+        mCodeAutoClose = mCodeMode && prefs.getBoolean(CodeMode.PREF_AUTO_CLOSE, true);
         mAutoCap = prefs.getBoolean(Settings.PREF_AUTO_CAP, Defaults.PREF_AUTO_CAP) && ScriptUtils.scriptSupportsUppercase(mLocale)
                 && !mCodeMode;
         mVibrateOn = Settings.readVibrationEnabled(prefs);

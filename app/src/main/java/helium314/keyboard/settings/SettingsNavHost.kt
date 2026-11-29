@@ -76,8 +76,12 @@ fun SettingsNavHost(
                 onClickToolbar = { navController.navigate(SettingsDestination.Toolbar) },
                 onClickLanguages = { navController.navigate(SettingsDestination.Languages) },
                 onClickPrivacy = { navController.navigate(SettingsDestination.Privacy) },
+                onClickCode = { navController.navigate(SettingsDestination.CodeMode) },
                 onClickAllSettings = { navController.navigate(SettingsDestination.AllSettings) },
             )
+        }
+        composable(SettingsDestination.CodeMode) { // Keyhaven
+            helium314.keyboard.keyhaven.code.CodeModeScreen(onClickBack = ::goBack)
         }
         composable(SettingsDestination.Privacy) {
             PrivacyScreen(onClickBack = ::goBack)
@@ -187,6 +191,7 @@ object SettingsDestination {
     const val Dictionaries = "dictionaries"
     const val TypingTest = "typing_test" // Keyhaven
     const val Privacy = "privacy" // Keyhaven
+    const val CodeMode = "code_mode" // Keyhaven
     const val AllSettings = "all_settings" // Keyhaven: HeliBoard's main menu, now behind "All settings"
     val navTarget = MutableStateFlow(Settings)
 

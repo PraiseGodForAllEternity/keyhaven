@@ -95,6 +95,7 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
             jobs.add(lifecycleScope.launch(Dispatchers.Default) { KeyboardIconsSet.instance.loadIcons(ctx) }) // otherwise we may crash when displaying toolbar keys
 
         val spellchecker = intent?.getBooleanExtra("spellchecker", false) ?: false
+        val startScreen = intent?.getStringExtra(EXTRA_SCREEN)?.takeIf { it in OPENABLE_SCREENS } // Keyhaven
 
         val cv = runBlocking { cvDeferred.await() }
         runBlocking { jobs.joinAll() }
@@ -127,7 +128,7 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
                     else if (showWelcomeWizard) {
                         WelcomeWizard(close = { showWelcomeWizard = false }, finish = this::finish)
                     } else {
-                        SettingsNavHost(onClickBack = { this.finish() })
+                        SettingsNavHost(onClickBack = { this.finish() }, startDestination = startScreen)
                         if (crashReports.isNotEmpty()) {
                             val ctx = LocalContext.current
                             ConfirmationDialog(
@@ -242,6 +243,9 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
 
         var forceNight: Boolean? = null
         var forceTheme: String? = null
+        /** Keyhaven: intent extra to open settings on a given screen (only screens listed in [OPENABLE_SCREENS]) */
+        const val EXTRA_SCREEN = "keyhaven_screen"
+        val OPENABLE_SCREENS = setOf(SettingsDestination.CodeMode)
     }
 
     override fun onSharedPreferenceChanged(prefereces: SharedPreferences?, key: String?) {

@@ -73,7 +73,21 @@ public final class ResourceUtils {
             return settingsValues.mFloatingHeight;
         }
         int defaultKeyboardHeight = getDefaultKeyboardHeight(res, settingsValues.mShowsNumberRow);
+        // Keyhaven: Code mode has the number row and the Esc/arrow row (drawn slimmer, see KeyboardParser).
+        // Size it so every row is as tall as on the normal 4-row keyboard, instead of shrinking all keys.
+        if (settingsValues.mCodeMode) defaultKeyboardHeight = getCodeModeKeyboardHeight(res);
         return (int)(defaultKeyboardHeight * settingsValues.mKeyboardHeightScale);
+    }
+
+    /** Keyhaven: keyboard height in Code mode relative to normal (one extra row at [CODE_MODE_EXTRA_ROW_SCALE] height) */
+    public static final float CODE_MODE_EXTRA_ROW_SCALE = 0.75f;
+    /** normal 4-row height per row, times 5 full rows (numbers, 3 letter rows, bottom) plus the slim row, within the max height */
+    public static int getCodeModeKeyboardHeight(final Resources res) {
+        final DisplayMetrics dm = res.getDisplayMetrics();
+        final float rows = 5f + CODE_MODE_EXTRA_ROW_SCALE;
+        final float height = getDefaultKeyboardHeight(res, false) / 4f * rows;
+        final float max = res.getFraction(R.fraction.config_max_keyboard_height, dm.heightPixels, dm.heightPixels);
+        return Math.round(Math.min(height, max));
     }
 
     public static int getDefaultKeyboardHeight(final Resources res, final boolean showsNumberRow) {

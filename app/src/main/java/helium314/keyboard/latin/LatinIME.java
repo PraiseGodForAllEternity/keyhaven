@@ -789,7 +789,12 @@ public class LatinIME extends InputMethodService implements
         // settings, so currentSettingsValues can't be final.
         SettingsValues currentSettingsValues = mSettings.getCurrent();
         boolean inputTypeChanged = !currentSettingsValues.isSameInputType(editorInfo);
-        boolean isDifferentTextField = !restarting || inputTypeChanged;
+        // Keyhaven: Code mode turns on/off by itself in coding apps; if that changed, reload settings and layout
+        final boolean codeModeChanged = helium314.keyboard.keyhaven.code.CodeMode.INSTANCE.onStartInput(this,
+                editorInfo == null ? null : editorInfo.packageName);
+        if (codeModeChanged) KeyboardLayoutSet.Companion.onKeyboardThemeChanged();
+        helium314.keyboard.keyhaven.code.CodeEditing.INSTANCE.reset();
+        boolean isDifferentTextField = !restarting || inputTypeChanged || codeModeChanged;
 
         // we want to reload the settings before calling updateKeyboardTheme, because updateKeyboardTheme reads SettingsValues.mToolbarMode
         if (isDifferentTextField || !currentSettingsValues.hasSameOrientation(getResources().getConfiguration())) {
@@ -952,6 +957,7 @@ public class LatinIME extends InputMethodService implements
         cleanupInternalStateForFinishInput();
         TouchLearner.INSTANCE.onKeyboardHidden(this); // Keyhaven: publish and save learned touch data
         ToolsPanel.INSTANCE.dismiss(); // Keyhaven: close the tools panel with the keyboard
+        helium314.keyboard.keyhaven.code.SnippetPanel.INSTANCE.dismiss();
     }
 
     private void cleanupInternalStateForFinishInput() {

@@ -17,6 +17,7 @@ import helium314.keyboard.keyboard.internal.keyboard_parser.floris.TextKeyData
 import helium314.keyboard.latin.common.isEmoji
 import helium314.keyboard.latin.define.DebugFlags
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.ResourceUtils
 import helium314.keyboard.latin.utils.LayoutType
 import helium314.keyboard.latin.utils.POPUP_KEYS_LAYOUT
 import helium314.keyboard.latin.utils.POPUP_KEYS_NUMBER
@@ -77,6 +78,16 @@ class KeyboardParser(private val params: KeyboardParams, private val context: Co
         }
         if (heightRescale != 1f) {
             keysInRows.forEach { row -> row.forEach { it.mHeight *= heightRescale } }
+        }
+        // Keyhaven: in Code mode the Esc/arrow row is a slimmer strip (like Termux's extra keys); the other rows
+        // share the space it frees. The keyboard is made taller to match (ResourceUtils.getCodeModeKeyboardHeight).
+        val codeRow = if (Settings.getValues().mCodeMode && !params.mId.element.isBottomRow)
+            keysInRows.indexOfFirst { row -> row.firstOrNull()?.mCode == KeyCode.ESCAPE } else -1
+        if (codeRow >= 0 && keysInRows.size > 1) {
+            val slim = ResourceUtils.CODE_MODE_EXTRA_ROW_SCALE
+            val n = keysInRows.size
+            val normal = n / (n - 1 + slim)
+            keysInRows.forEachIndexed { i, row -> row.forEach { it.mHeight *= if (i == codeRow) slim * normal else normal } }
         }
         // rescale without changing keyboard height
         if (params.mId.element.takesFunctionalKeys) {

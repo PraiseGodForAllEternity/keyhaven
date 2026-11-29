@@ -45,6 +45,7 @@ object ToolsPanel {
     /** Opens the panel over the keyboard, or closes it if it's open. [onCode] runs the tile's action. */
     fun toggle(context: Context, onCode: (Int) -> Unit) {
         if (isShowing) { dismiss(); return }
+        SnippetPanel.dismiss()
         val anchor = KeyboardSwitcher.getInstance().visibleKeyboardView ?: return
         if (anchor.width == 0 || anchor.height == 0 || anchor.windowToken == null) return
         val content = buildContent(anchor.context, anchor.height, onCode)
@@ -60,7 +61,9 @@ object ToolsPanel {
     private fun tiles(context: Context): List<ToolbarKey> {
         val enabled = getEnabledToolbarKeys(context.prefs()).filter { it != ToolbarKey.CLOSE_HISTORY }
         // Settings and Code mode always first, then the rest in the user's toolbar order
-        return (listOf(ToolbarKey.SETTINGS, ToolbarKey.CODE) + enabled).distinct()
+        // while Code mode is on, Snippets comes right after it
+        val code = if (CodeMode.isOn(context.prefs())) listOf(ToolbarKey.CODE, ToolbarKey.SNIPPETS) else listOf(ToolbarKey.CODE)
+        return (listOf(ToolbarKey.SETTINGS) + code + enabled).distinct()
     }
 
     private fun isActive(key: ToolbarKey, context: Context): Boolean {

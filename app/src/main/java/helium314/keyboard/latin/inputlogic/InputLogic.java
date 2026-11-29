@@ -28,7 +28,10 @@ import androidx.annotation.Nullable;
 import helium314.keyboard.compat.AppWorkarounds;
 import helium314.keyboard.event.Event;
 import helium314.keyboard.event.InputTransaction;
+import helium314.keyboard.keyhaven.code.CodeEditing;
 import helium314.keyboard.keyhaven.code.CodeMode;
+import helium314.keyboard.keyhaven.code.CodeSnippets;
+import helium314.keyboard.keyhaven.code.SnippetPanel;
 import helium314.keyboard.keyhaven.touch.TouchLearner;
 import helium314.keyboard.keyboard.Keyboard;
 import helium314.keyboard.keyboard.KeyboardElement;
@@ -212,6 +215,21 @@ public final class InputLogic {
             commitTyped(settingsValues, LastComposedWord.NOT_A_SEPARATOR);
             mConnection.endBatchEdit();
         }
+    }
+
+    /**
+     * Keyhaven: insert a Code mode snippet, indented like the current line, with the cursor where its "$0" was.
+     */
+    public void insertSnippet(final String snippet) {
+        mConnection.beginBatchEdit();
+        finishInput();
+        final kotlin.Pair<String, Integer> prepared =
+                CodeSnippets.INSTANCE.prepare(snippet, mConnection.getTextBeforeCursor(200, 0));
+        mConnection.commitText(prepared.getFirst(), 1);
+        final int back = prepared.getSecond();
+        if (back > 0) mConnection.moveCursorBackOverCommitted(back);
+        mConnection.endBatchEdit();
+        CodeEditing.INSTANCE.reset();
     }
 
     /**
@@ -860,6 +878,10 @@ public final class InputLogic {
                 commitTyped(sv, LastComposedWord.NOT_A_SEPARATOR);
                 mLatinIME.launchGifPicker();
                 break;
+            case KeyCode.SNIPPETS: // Keyhaven
+                commitTyped(sv, LastComposedWord.NOT_A_SEPARATOR);
+                SnippetPanel.INSTANCE.toggle(mLatinIME, this::insertSnippet);
+                break;
             case KeyCode.CODE_MODE: // Keyhaven
                 commitTyped(sv, LastComposedWord.NOT_A_SEPARATOR);
                 CodeMode.INSTANCE.toggle(mLatinIME);
@@ -1242,7 +1264,9 @@ public final class InputLogic {
 
             enterInlineEmojiSearchIfNeeded(codePoint, settingsValues);
 
-            mConnection.commitCodePoint(codePoint);
+            // Keyhaven: Code mode closes brackets and quotes (or steps over a closer it added)
+            if (!CodeEditing.INSTANCE.onSeparator(mConnection, codePoint, settingsValues))
+                mConnection.commitCodePoint(codePoint);
 
             if (isInlineEmojiSearchAction()) {
                 inputTransaction.setRequiresUpdateSuggestions();
@@ -1319,6 +1343,11 @@ public final class InputLogic {
                 if (wordWasShifted) mShiftRestorePosition = mConnection.getExpectedSelectionStart();
             }
             updateInlineEmojiSearch();
+            inputTransaction.setRequiresUpdateSuggestions();
+            return;
+        }
+        // Keyhaven: backspace inside an empty pair Code mode added removes both
+        if (CodeEditing.INSTANCE.onBackspace(mConnection, sv)) {
             inputTransaction.setRequiresUpdateSuggestions();
             return;
         }

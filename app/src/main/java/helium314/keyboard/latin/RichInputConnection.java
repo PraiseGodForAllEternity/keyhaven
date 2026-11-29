@@ -768,6 +768,40 @@ public final class RichInputConnection implements PrivateCommandPerformer {
      * valid when setting the selection or when retrieving the text cache at that point, or
      * invalid arguments were passed.
      */
+    /**
+     * Keyhaven: move the cursor back by [n] characters that were just committed, updating the text
+     * cache directly. Unlike setSelection this works inside a batch edit (where the editor still
+     * reports the old text).
+     */
+    public void moveCursorBackOverCommitted(final int n) {
+        if (mComposingText.length() > 0 || n > mCommittedTextBeforeComposingText.length()) {
+            final int pos = Math.max(0, mExpectedSelStart - n);
+            setSelection(pos, pos);
+            return;
+        }
+        mCommittedTextBeforeComposingText.setLength(mCommittedTextBeforeComposingText.length() - n);
+        mExpectedSelStart = Math.max(0, mExpectedSelStart - n);
+        mExpectedSelEnd = mExpectedSelStart;
+        if (isConnected()) mIC.setSelection(mExpectedSelStart, mExpectedSelEnd);
+    }
+
+    /** Keyhaven: move the cursor forward over [text] (known to follow the cursor), updating the text cache directly. */
+    public void moveCursorForwardOver(final CharSequence text) {
+        if (mComposingText.length() > 0) {
+            setSelection(mExpectedSelStart + text.length(), mExpectedSelStart + text.length());
+            return;
+        }
+        mCommittedTextBeforeComposingText.append(text);
+        mExpectedSelStart += text.length();
+        mExpectedSelEnd = mExpectedSelStart;
+        if (isConnected()) mIC.setSelection(mExpectedSelStart, mExpectedSelEnd);
+    }
+
+    /** Keyhaven: delete [n] characters after the cursor (the text cache only holds text before the cursor). */
+    public void deleteTextAfterCursor(final int n) {
+        if (isConnected()) mIC.deleteSurroundingText(0, n);
+    }
+
     public boolean setSelection(final int start, final int end) {
         if (DEBUG_BATCH_NESTING) checkBatchEdit();
         if (DEBUG_PREVIOUS_TEXT) checkConsistencyForDebug();

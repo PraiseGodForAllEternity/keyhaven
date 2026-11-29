@@ -159,6 +159,7 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.BACKGROUND_GATHERING -> R.drawable.ic_settings_gesture
                     ToolbarKey.GIF -> R.drawable.ic_gif // Keyhaven
                     ToolbarKey.CODE -> R.drawable.ic_code // Keyhaven
+                    ToolbarKey.SNIPPETS -> R.drawable.ic_snippets // Keyhaven
                 })
             }
         } }
@@ -225,6 +226,7 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.BACKGROUND_GATHERING -> R.drawable.ic_settings_gesture
                     ToolbarKey.GIF -> R.drawable.ic_gif // Keyhaven
                     ToolbarKey.CODE -> R.drawable.ic_code // Keyhaven
+                    ToolbarKey.SNIPPETS -> R.drawable.ic_snippets // Keyhaven
                 })
             }
         } }
@@ -291,6 +293,7 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.BACKGROUND_GATHERING -> R.drawable.ic_settings_gesture
                     ToolbarKey.GIF -> R.drawable.ic_gif // Keyhaven
                     ToolbarKey.CODE -> R.drawable.ic_code // Keyhaven
+                    ToolbarKey.SNIPPETS -> R.drawable.ic_snippets // Keyhaven
                 })
             }
         } }

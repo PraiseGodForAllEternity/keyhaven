@@ -929,6 +929,11 @@ public class Key implements Comparable<Key> {
             @NonNull final Drawable spacebarBackground,
             @NonNull final Drawable actionKeyBackground) {
         final Drawable background;
+        // Keyhaven: an armed modifier (Ctrl, Alt, ...) gets the accent color, so it's obvious the next key is a shortcut
+        if (mLocked && !mPressed) {
+            actionKeyBackground.setState(KeyBackgroundState.STATES[BACKGROUND_TYPE_ACTION].getState(false));
+            return actionKeyBackground;
+        }
         if (hasActionKeyBackground()) {
             background = actionKeyBackground;
         } else if (hasFunctionalBackground()) {

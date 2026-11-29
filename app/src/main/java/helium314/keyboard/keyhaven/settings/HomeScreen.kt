@@ -68,6 +68,7 @@ fun HomeScreen(
     onClickToolbar: () -> Unit,
     onClickLanguages: () -> Unit,
     onClickPrivacy: () -> Unit,
+    onClickCode: () -> Unit,
     onClickAllSettings: () -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -163,6 +164,8 @@ fun HomeScreen(
                 colors.primaryContainer, colors.onPrimaryContainer, onClickToolbar)
             KeyhavenNavRow(R.drawable.ic_gif, stringResource(R.string.home_gifs), gifStatus?.let { stringResource(gifStatusText(it)) },
                 colors.primaryContainer, colors.onPrimaryContainer) { openGifAddon(ctx, gifStatus) }
+            KeyhavenNavRow(R.drawable.ic_code, stringResource(R.string.code_settings_title), stringResource(R.string.code_settings_detail),
+                colors.tertiaryContainer, colors.onTertiaryContainer, onClickCode)
             KeyhavenNavRow(R.drawable.ic_settings_languages, stringResource(R.string.home_languages), null,
                 colors.tertiaryContainer, colors.onTertiaryContainer, onClickLanguages)
             KeyhavenNavRow(R.drawable.sym_keyboard_incognito_lxx, stringResource(R.string.home_privacy), stringResource(R.string.home_privacy_detail),
