@@ -107,7 +107,7 @@ fun TextCorrectionScreen(
     )
 }
 
-private const val KEYHAVEN_RESET_TOUCH = "keyhaven_reset_touch"
+const val KEYHAVEN_RESET_TOUCH = "keyhaven_reset_touch"
 
 fun createCorrectionSettings(context: Context) = listOf(
     // Keyhaven: personal touch model

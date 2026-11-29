@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package helium314.keyboard.keyhaven.settings
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.view.inputmethod.InputMethodManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import helium314.keyboard.keyhaven.gifs.GifAddonClient
+import helium314.keyboard.latin.R
+import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.UncachedInputMethodManagerUtils
+import helium314.keyboard.settings.SettingsActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Keyhaven's settings home: status, a place to try the keyboard, the everyday switches, and a short
+ * list of plain-language sections. Every other option lives under "All settings".
+ */
+@Composable
+fun HomeScreen(
+    onClickLook: () -> Unit,
+    onClickTyping: () -> Unit,
+    onClickTypingTest: () -> Unit,
+    onClickToolbar: () -> Unit,
+    onClickLanguages: () -> Unit,
+    onClickPrivacy: () -> Unit,
+    onClickAllSettings: () -> Unit,
+) {
+    val ctx = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val imm = remember { ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager }
+    var isActive by remember { mutableStateOf(true) }
+    var gifStatus by remember { mutableStateOf<GifAddonClient.Status?>(null) }
+    var tryText by rememberSaveable { mutableStateOf("") }
+
+    // re-check when coming back, e.g. after switching keyboards or setting up the GIF add-on
+    LifecycleResumeEffect(Unit) {
+        isActive = UncachedInputMethodManagerUtils.isThisImeCurrent(ctx, imm)
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(Unit) { gifStatus = withContext(Dispatchers.IO) { GifAddonClient.status(ctx) } }
+
+    Column(
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()
+            .verticalScroll(rememberScrollState())
+    ) {
+        // header
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 16.dp, bottom = 8.dp)) {
+            Box(Modifier.size(44.dp).background(colors.primary, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                Text("K", color = colors.onPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            }
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text(stringResource(R.string.english_ime_name), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.home_tagline), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+            IconButton(onClick = onClickAllSettings) {
+                Icon(painterResource(R.drawable.sym_keyboard_search_lxx), stringResource(R.string.home_all_settings))
+            }
+        }
+
+        // status
+        if (isActive) {
+            KeyhavenCard(containerColor = colors.primaryContainer) {
+                Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {
+                    Text(stringResource(R.string.home_status_on), style = MaterialTheme.typography.titleMedium, color = colors.onPrimaryContainer)
+                    Text(stringResource(R.string.home_status_on_detail), style = MaterialTheme.typography.bodyMedium, color = colors.onPrimaryContainer)
+                }
+            }
+        } else {
+            KeyhavenCard(containerColor = colors.errorContainer) {
+                Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {
+                    Text(stringResource(R.string.home_status_off), style = MaterialTheme.typography.titleMedium, color = colors.onErrorContainer)
+                    Text(stringResource(R.string.home_status_off_detail), style = MaterialTheme.typography.bodyMedium, color = colors.onErrorContainer)
+                    FilledTonalButton(onClick = { imm.showInputMethodPicker() }, modifier = Modifier.padding(top = 8.dp)) {
+                        Text(stringResource(R.string.home_switch_keyboard))
+                    }
+                }
+            }
+        }
+
+        // try it: the real keyboard is the best preview of every setting
+        OutlinedTextField(
+            value = tryText, onValueChange = { tryText = it },
+            placeholder = { Text(stringResource(R.string.home_try_it)) },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = true),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+
+        // everyday switches (the real settings, so they save and apply exactly like elsewhere)
+        KeyhavenSectionLabel(stringResource(R.string.home_quick_settings))
+        KeyhavenCard {
+            listOf(Settings.PREF_VIBRATE_ON, Settings.PREF_AUTO_CORRECTION, Settings.PREF_THEME_KEY_BORDERS,
+                Settings.PREF_SHOW_NUMBER_ROW, Settings.PREF_THEME_DAY_NIGHT
+            ).forEach { SettingsActivity.settingsContainer[it]?.Preference() }
+        }
+
+        KeyhavenSectionLabel(stringResource(R.string.home_sections))
+        KeyhavenCard {
+            KeyhavenNavRow(R.drawable.ic_settings_appearance, stringResource(R.string.home_look), stringResource(R.string.home_look_detail),
+                colors.tertiaryContainer, colors.onTertiaryContainer, onClickLook)
+            KeyhavenNavRow(R.drawable.ic_settings_correction, stringResource(R.string.home_typing), stringResource(R.string.home_typing_detail),
+                colors.secondaryContainer, colors.onSecondaryContainer, onClickTyping)
+            KeyhavenNavRow(R.drawable.ic_autocorrect, stringResource(R.string.typing_test_title), stringResource(R.string.home_typing_test_detail),
+                colors.secondaryContainer, colors.onSecondaryContainer, onClickTypingTest)
+            KeyhavenNavRow(R.drawable.ic_settings_toolbar, stringResource(R.string.home_toolbar), stringResource(R.string.home_toolbar_detail),
+                colors.primaryContainer, colors.onPrimaryContainer, onClickToolbar)
+            KeyhavenNavRow(R.drawable.ic_gif, stringResource(R.string.home_gifs), gifStatus?.let { stringResource(gifStatusText(it)) },
+                colors.primaryContainer, colors.onPrimaryContainer) { openGifAddon(ctx, gifStatus) }
+            KeyhavenNavRow(R.drawable.ic_settings_languages, stringResource(R.string.home_languages), null,
+                colors.tertiaryContainer, colors.onTertiaryContainer, onClickLanguages)
+            KeyhavenNavRow(R.drawable.sym_keyboard_incognito_lxx, stringResource(R.string.home_privacy), stringResource(R.string.home_privacy_detail),
+                colors.secondaryContainer, colors.onSecondaryContainer, onClickPrivacy)
+        }
+        KeyhavenCard {
+            KeyhavenNavRow(R.drawable.ic_settings_advanced, stringResource(R.string.home_all_settings), stringResource(R.string.home_all_settings_detail),
+                colors.surfaceVariant, colors.onSurfaceVariant, onClickAllSettings)
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+private fun gifStatusText(status: GifAddonClient.Status) = when (status) {
+    GifAddonClient.Status.READY -> R.string.home_gifs_ready
+    GifAddonClient.Status.NOT_CONFIGURED -> R.string.home_gifs_setup
+    GifAddonClient.Status.NOT_INSTALLED -> R.string.home_gifs_missing
+    GifAddonClient.Status.WRONG_SIGNATURE -> R.string.home_gifs_mismatch
+}
+
+/** Opens the add-on's setup, or the download page if it isn't installed (in the browser; the keyboard stays offline). */
+private fun openGifAddon(context: Context, status: GifAddonClient.Status?) {
+    val intent = if (status == GifAddonClient.Status.NOT_INSTALLED || status == null)
+        Intent(Intent.ACTION_VIEW, Uri.parse(GifAddonClient.DOWNLOAD_PAGE))
+    else
+        Intent(GifAddonClient.SETUP_ACTION).setPackage(GifAddonClient.ADDON_PACKAGE)
+    runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}

@@ -16,9 +16,9 @@ android {
         // Keyhaven's own version. versionCode = upstream HeliBoard code * 1000 + Keyhaven release number,
         // so it always increases. Bump keyhavenRelease (and versionName) for each Keyhaven release.
         val upstreamVersionCode = 4301 // HeliBoard 4.3-beta2; update when merging a new upstream version
-        val keyhavenRelease = 9
+        val keyhavenRelease = 10
         versionCode = upstreamVersionCode * 1000 + keyhavenRelease
-        versionName = "0.5.3"
+        versionName = "0.6.0"
         // HeliBoard's settings migrations (AppUpgrade.kt) compare against HeliBoard version codes,
         // so they get the unscaled upstream code.
         buildConfigField("int", "UPSTREAM_VERSION_CODE", upstreamVersionCode.toString())

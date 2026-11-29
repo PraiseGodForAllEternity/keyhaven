@@ -46,5 +46,37 @@
     <string name="keyhaven_reset_touch">Reset learned tap positions</string>
     <string name="keyhaven_reset_touch_summary">Taps learned so far: %d</string>
     <string name="keyhaven_reset_touch_confirm">Forget all learned tap positions and go back to the default key centers?</string>
+    <!-- Keyhaven home and privacy screens -->
+    <string name="home_tagline">Private by design</string>
+    <string name="home_status_on">Keyhaven is on</string>
+    <string name="home_status_on_detail">Your typing never leaves this phone. The keyboard has no internet access.</string>
+    <string name="home_status_off">Keyhaven isn\'t your active keyboard</string>
+    <string name="home_status_off_detail">Switch to it to use your settings and learned typing.</string>
+    <string name="home_switch_keyboard">Switch keyboard</string>
+    <string name="home_try_it">Try your keyboard here</string>
+    <string name="home_quick_settings">Quick settings</string>
+    <string name="home_sections">Settings</string>
+    <string name="home_look">Look and feel</string>
+    <string name="home_look_detail">Themes, colors, key size and borders</string>
+    <string name="home_typing">Typing and autocorrect</string>
+    <string name="home_typing_detail">Corrections, suggestions and learning</string>
+    <string name="home_typing_test_detail">Check your speed and accuracy</string>
+    <string name="home_toolbar">Toolbar and buttons</string>
+    <string name="home_toolbar_detail">Mic, GIFs, clipboard and more</string>
+    <string name="home_gifs">GIFs</string>
+    <string name="home_gifs_ready">Add-on connected</string>
+    <string name="home_gifs_setup">Add-on needs a KLIPY key</string>
+    <string name="home_gifs_missing">Get the GIF add-on</string>
+    <string name="home_gifs_mismatch">Add-on signed with a different key</string>
+    <string name="home_languages">Languages</string>
+    <string name="home_privacy">Privacy</string>
+    <string name="home_privacy_detail">What stays on your phone</string>
+    <string name="home_all_settings">All settings</string>
+    <string name="home_all_settings_detail">Every option, for fine-tuning</string>
+    <string name="privacy_summary_title">Your typing never leaves this phone</string>
+    <string name="privacy_summary">The Keyhaven keyboard has no internet permission, so it can\'t send anything anywhere. Only the optional GIF add-on goes online, and the only thing it receives from the keyboard is what you type into the GIF search box.</string>
+    <string name="privacy_learning">What Keyhaven learns</string>
+    <string name="privacy_learning_detail">Learned words and tap positions are stored only on this phone. Nothing is learned in password fields or in incognito mode.</string>
+    <string name="privacy_permissions">Optional extras</string>
     <string name="typing_test_privacy">Results are stored only on this phone. Sharing sends them only where you choose.</string>
 </resources>

@@ -13,6 +13,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import helium314.keyboard.keyhaven.settings.HomeScreen
+import helium314.keyboard.keyhaven.settings.PrivacyScreen
 import helium314.keyboard.keyhaven.typingtest.TypingTestScreen
 import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.settings.SettingsSubtype.Companion.toSettingsSubtype
@@ -66,7 +68,21 @@ fun SettingsNavHost(
         popEnterTransition = { slideInHorizontally(initialOffsetX = { -it * dir }, animationSpec = animation) },
         popExitTransition = { slideOutHorizontally(targetOffsetX = { +it * dir }, animationSpec = animation) }
     ) {
-        composable(SettingsDestination.Settings) {
+        composable(SettingsDestination.Settings) { // Keyhaven: friendly home screen
+            HomeScreen(
+                onClickLook = { navController.navigate(SettingsDestination.Appearance) },
+                onClickTyping = { navController.navigate(SettingsDestination.TextCorrection) },
+                onClickTypingTest = { navController.navigate(SettingsDestination.TypingTest) },
+                onClickToolbar = { navController.navigate(SettingsDestination.Toolbar) },
+                onClickLanguages = { navController.navigate(SettingsDestination.Languages) },
+                onClickPrivacy = { navController.navigate(SettingsDestination.Privacy) },
+                onClickAllSettings = { navController.navigate(SettingsDestination.AllSettings) },
+            )
+        }
+        composable(SettingsDestination.Privacy) {
+            PrivacyScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.AllSettings) { // HeliBoard's full settings menu
             MainSettingsScreen(
                 onClickAbout = { navController.navigate(SettingsDestination.About) },
                 onClickTextCorrection = { navController.navigate(SettingsDestination.TextCorrection) },
@@ -170,6 +186,8 @@ object SettingsDestination {
     const val Layouts = "layouts"
     const val Dictionaries = "dictionaries"
     const val TypingTest = "typing_test" // Keyhaven
+    const val Privacy = "privacy" // Keyhaven
+    const val AllSettings = "all_settings" // Keyhaven: HeliBoard's main menu, now behind "All settings"
     val navTarget = MutableStateFlow(Settings)
 
     private val navScope = CoroutineScope(Dispatchers.Default)
