@@ -93,7 +93,11 @@ class KlipyClient(private val apiKey: String, private val contentFilter: String)
         JSONObject(request("GET", url(path, params), null))
 
     private fun url(path: String, params: Map<String, String>): URL {
-        val query = params.filterValues { it.isNotBlank() }.entries.joinToString("&") { "${enc(it.key)}=${enc(it.value)}" }
+        val query = params.filterValues { it.isNotBlank() }.entries.joinToString("&") {
+            // the slugs list is comma separated; KLIPY expects literal commas, not %2C
+            val value = if (it.key == "slugs") it.value.split(',').joinToString(",") { s -> enc(s) } else enc(it.value)
+            "${enc(it.key)}=$value"
+        }
         return URL("$BASE/api/v1/${enc(apiKey)}/$path" + if (query.isEmpty()) "" else "?$query")
     }
 
@@ -111,7 +115,14 @@ class KlipyClient(private val apiKey: String, private val contentFilter: String)
                 conn.outputStream.use { it.write(body.toByteArray()) }
             }
             val code = conn.responseCode
-            if (code !in 200..299) throw IOException("HTTP $code")
+            if (code !in 200..299) {
+                // show KLIPY's own explanation, e.g. "The provided API key is invalid."
+                val message = try {
+                    val err = JSONObject(conn.errorStream?.bufferedReader()?.use { it.readText() } ?: "{}").optJSONObject("errors")
+                    err?.optJSONArray("message")?.optString(0)?.takeIf { it.isNotBlank() }
+                } catch (_: Exception) { null }
+                throw IOException(if (message != null) "$message (HTTP $code)" else "HTTP $code")
+            }
             return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {
             conn.disconnect()

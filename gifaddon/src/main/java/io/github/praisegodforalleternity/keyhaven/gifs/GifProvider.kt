@@ -12,7 +12,6 @@ import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import java.io.File
 import java.io.FileNotFoundException
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The bridge between the Keyhaven keyboard (no internet) and KLIPY.
@@ -29,7 +28,8 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class GifProvider : ContentProvider() {
 
-    private val known = ConcurrentHashMap<String, KlipyClient.Gif>()
+    /** details of GIFs we've shown, kept across restarts so Recent and Favorites always load */
+    private val known by lazy { GifMetaStore(context!!) }
     @Volatile private var categories: List<KlipyClient.Category> = emptyList()
 
     override fun onCreate() = true
@@ -66,8 +66,13 @@ class GifProvider : ContentProvider() {
                     if (q.isEmpty()) gifCursor(client.trending(uri.page())) else gifCursor(client.search(q, uri.page()))
                 }
                 "items" -> {
-                    val slugs = uri.getQueryParameter("slugs").orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
-                    gifCursor(KlipyClient.Page(client.items(slugs.take(50)), false))
+                    val slugs = uri.getQueryParameter("slugs").orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.take(50)
+                    // answer from remembered details; only ask KLIPY about GIFs we've never seen
+                    val missing = slugs.filter { known.get(it) == null }
+                    val fetched = if (missing.isEmpty()) emptyList() else
+                        try { client.items(missing) } catch (_: Exception) { emptyList() }
+                    known.putAll(fetched)
+                    gifCursor(KlipyClient.Page(slugs.mapNotNull { known.get(it) }, false))
                 }
                 "categories" -> {
                     val list = client.categories()
@@ -87,9 +92,9 @@ class GifProvider : ContentProvider() {
 
     private fun gifCursor(page: KlipyClient.Page): Cursor {
         val c = MatrixCursor(arrayOf(COL_SLUG, COL_TITLE, COL_PREVIEW_URI, COL_FULL_URI, COL_URL, COL_WIDTH, COL_HEIGHT, COL_HAS_NEXT))
+        known.putAll(page.gifs.filter { it.preview != null })
         for (g in page.gifs) {
             val preview = g.preview ?: continue
-            known[g.slug] = g
             c.addRow(arrayOf<Any?>(g.slug, g.title, mediaUri("preview", g.slug).toString(), mediaUri("full", g.slug).toString(),
                 g.full?.url, preview.width, preview.height, if (page.hasNext) 1 else 0))
         }
@@ -120,8 +125,8 @@ class GifProvider : ContentProvider() {
         val seg = uri.pathSegments
         if (seg.size != 3 || seg[0] != "media") return null
         val url = when (seg[1]) {
-            "preview" -> known[seg[2]]?.preview?.url
-            "full" -> known[seg[2]]?.full?.url
+            "preview" -> known.get(seg[2])?.preview?.url
+            "full" -> known.get(seg[2])?.full?.url
             else -> categories.getOrNull(seg[2].toIntOrNull() ?: -1)?.previewUrl
         } ?: return null
         return mimeFor(url)
@@ -135,8 +140,8 @@ class GifProvider : ContentProvider() {
         return null
     }
 
-    private fun gif(slug: String): KlipyClient.Gif? = known[slug] ?: try {
-        client()?.items(listOf(slug))?.firstOrNull()?.also { known[slug] = it }
+    private fun gif(slug: String): KlipyClient.Gif? = known.get(slug) ?: try {
+        client()?.items(listOf(slug))?.firstOrNull()?.also { known.putAll(listOf(it)) }
     } catch (_: Exception) { null }
 
     /**

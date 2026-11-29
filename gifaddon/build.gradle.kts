@@ -12,8 +12,10 @@ android {
         applicationId = "io.github.praisegodforalleternity.keyhaven.gifs"
         minSdk = 21
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        // keep versionName equal to the keyboard's: both ship in the same GitHub release, and
+        // Obtainium compares the release tag (vX.Y.Z) with the installed version
+        versionCode = 2
+        versionName = "0.4.1"
     }
 
     // Same release key as the keyboard (from CI secrets). The add-on only answers apps signed with
