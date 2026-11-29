@@ -31,7 +31,8 @@
          (keys ~121 px tall with 27 px row gaps, 15 px key gaps, 43 px below the last row on a 1008 px wide screen).
          HeliBoard values were: bottom 4.669%p, vertical gap 3.527%p, horizontal gap 1.089%p. -->
     <fraction name="config_keyboard_bottom_padding_holo">7.0%p</fraction>
-    <fraction name="config_key_vertical_gap_holo">4.35%p</fraction>
+    <!-- 4.35%p measured 29 px gaps / 119 px keys on the test phone; 4.05%p gives Gboard's 27 / 121 -->
+    <fraction name="config_key_vertical_gap_holo">4.05%p</fraction>
     <fraction name="config_key_horizontal_gap_holo">1.49%p</fraction>
     <!-- config_popup_keys_keyboard_key_height x -0.5 -->
     <dimen name="config_popup_keys_keyboard_vertical_correction_holo">-26.4dp</dimen>

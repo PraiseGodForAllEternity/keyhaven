@@ -14,8 +14,8 @@ android {
         targetSdk = 37
         // keep versionName equal to the keyboard's: both ship in the same GitHub release, and
         // Obtainium compares the release tag (vX.Y.Z) with the installed version
-        versionCode = 5
-        versionName = "0.5.2"
+        versionCode = 6
+        versionName = "0.5.3"
     }
 
     // Same release key as the keyboard (from CI secrets). The add-on only answers apps signed with
