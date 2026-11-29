@@ -28,6 +28,7 @@ import androidx.annotation.Nullable;
 import helium314.keyboard.compat.AppWorkarounds;
 import helium314.keyboard.event.Event;
 import helium314.keyboard.event.InputTransaction;
+import helium314.keyboard.keyhaven.code.CodeMode;
 import helium314.keyboard.keyhaven.touch.TouchLearner;
 import helium314.keyboard.keyboard.Keyboard;
 import helium314.keyboard.keyboard.KeyboardElement;
@@ -854,6 +855,10 @@ public final class InputLogic {
             case KeyCode.GIF: // Keyhaven
                 commitTyped(sv, LastComposedWord.NOT_A_SEPARATOR);
                 mLatinIME.launchGifPicker();
+                break;
+            case KeyCode.CODE_MODE: // Keyhaven
+                commitTyped(sv, LastComposedWord.NOT_A_SEPARATOR);
+                CodeMode.INSTANCE.toggle(mLatinIME);
                 break;
             case KeyCode.SEND_INTENT_ONE, KeyCode.SEND_INTENT_TWO, KeyCode.SEND_INTENT_THREE:
                 IntentUtils.handleSendIntentKey(mLatinIME, event.getKeyCode());

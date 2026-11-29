@@ -44,6 +44,7 @@ import helium314.keyboard.event.InputTransaction;
 import helium314.keyboard.keyboard.KeyboardId;
 import helium314.keyboard.keyboard.KeyboardLayoutSet;
 import helium314.keyboard.keyboard.KeyboardSwitcher;
+import helium314.keyboard.keyhaven.code.ToolsPanel;
 import helium314.keyboard.keyhaven.gifs.GifPickerActivity;
 import helium314.keyboard.keyhaven.touch.TouchLearner;
 import helium314.keyboard.keyboard.MainKeyboardView;
@@ -950,6 +951,7 @@ public class LatinIME extends InputMethodService implements
         Log.i(TAG, "onFinishInputView");
         cleanupInternalStateForFinishInput();
         TouchLearner.INSTANCE.onKeyboardHidden(this); // Keyhaven: publish and save learned touch data
+        ToolsPanel.INSTANCE.dismiss(); // Keyhaven: close the tools panel with the keyboard
     }
 
     private void cleanupInternalStateForFinishInput() {

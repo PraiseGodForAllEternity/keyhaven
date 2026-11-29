@@ -1,0 +1,46 @@
+// Keyhaven Code mode: a row of terminal/editor keys on top, then QWERTY with a symbol on every letter
+// (long-press, shown as a hint). Ctrl and Alt apply to the next key, so ctrl then c sends Ctrl+C.
+[
+  [
+    { "label": "esc", "type": "function", "width": 0.125 },
+    { "label": "tab", "type": "function", "width": 0.125 },
+    { "label": "ctrl", "type": "function", "width": 0.125 },
+    { "label": "alt", "type": "function", "width": 0.125 },
+    { "label": "left", "type": "function", "width": 0.125 },
+    { "label": "down", "type": "function", "width": 0.125 },
+    { "label": "up", "type": "function", "width": 0.125 },
+    { "label": "right", "type": "function", "width": 0.125 }
+  ],
+  [
+    { "label": "q", "popup": { "relevant": [ { "label": "!" } ] } },
+    { "label": "w", "popup": { "relevant": [ { "label": "@" } ] } },
+    { "label": "e", "popup": { "relevant": [ { "label": "#" } ] } },
+    { "label": "r", "popup": { "relevant": [ { "label": "$" } ] } },
+    { "label": "t", "popup": { "relevant": [ { "label": "%" } ] } },
+    { "label": "y", "popup": { "relevant": [ { "label": "^" } ] } },
+    { "label": "u", "popup": { "relevant": [ { "label": "&" } ] } },
+    { "label": "i", "popup": { "relevant": [ { "label": "*" } ] } },
+    { "label": "o", "popup": { "relevant": [ { "label": "(" }, { "label": "[" } ] } },
+    { "label": "p", "popup": { "relevant": [ { "label": ")" }, { "label": "]" } ] } }
+  ],
+  [
+    { "label": "a", "popup": { "relevant": [ { "label": "~" } ] } },
+    { "label": "s", "popup": { "relevant": [ { "label": "`" } ] } },
+    { "label": "d", "popup": { "relevant": [ { "label": "|" } ] } },
+    { "label": "f", "popup": { "relevant": [ { "label": "\\\\" } ] } },
+    { "label": "g", "popup": { "relevant": [ { "label": "_" } ] } },
+    { "label": "h", "popup": { "relevant": [ { "label": "-" } ] } },
+    { "label": "j", "popup": { "relevant": [ { "label": "+" } ] } },
+    { "label": "k", "popup": { "relevant": [ { "label": "=" } ] } },
+    { "label": "l", "popup": { "relevant": [ { "label": ";" }, { "label": "{" }, { "label": "}" } ] } }
+  ],
+  [
+    { "label": "z", "popup": { "relevant": [ { "label": "<" } ] } },
+    { "label": "x", "popup": { "relevant": [ { "label": ">" } ] } },
+    { "label": "c", "popup": { "relevant": [ { "label": "'" } ] } },
+    { "label": "v", "popup": { "relevant": [ { "label": "\"" } ] } },
+    { "label": "b", "popup": { "relevant": [ { "label": "/" } ] } },
+    { "label": "n", "popup": { "relevant": [ { "label": "?" } ] } },
+    { "label": "m", "popup": { "relevant": [ { "label": ":" } ] } }
+  ]
+]

@@ -23,6 +23,10 @@
     <string name="typing_test_clear_confirm">Delete all typing test results? This cannot be undone.</string>
     <!-- GIFs (toolbar key name must match the lower case ToolbarKey name) -->
     <string name="gif">GIF</string>
+    <!-- Code mode -->
+    <string name="code">Code mode</string>
+    <string name="code_mode_on">Code mode on: Esc, Tab, Ctrl, arrows and symbols. Autocorrect off.</string>
+    <string name="code_mode_off">Code mode off</string>
     <string name="gif_search_placeholder">Search KLIPY</string>
     <string name="gif_recent">Recent</string>
     <string name="gif_favorites">Favorites</string>

@@ -3,6 +3,7 @@ package helium314.keyboard.keyboard.internal.keyboard_parser
 
 import android.content.Context
 import helium314.keyboard.keyboard.internal.KeyboardParams
+import helium314.keyboard.keyhaven.code.CodeMode
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.AbstractKeyData
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.AutoTextKeyData
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.CaseSelector
@@ -37,7 +38,10 @@ object LayoutParser {
     fun parseLayout(layoutType: LayoutType, params: KeyboardParams, context: Context): MutableList<MutableList<KeyData>> {
         if (layoutType == LayoutType.FUNCTIONAL && !params.mId.element.takesFunctionalKeys)
             return mutableListOf(mutableListOf()) // no functional keys
-        val layoutName = if (layoutType == LayoutType.MAIN) params.mId.subtype.mainLayoutName
+        val layoutName = if (layoutType == LayoutType.MAIN)
+                // Keyhaven: Code mode replaces the letter layout
+                if (params.mId.element.isAlphabet && Settings.getValues()?.mCodeMode == true) CodeMode.LAYOUT
+                else params.mId.subtype.mainLayoutName
             else params.mId.subtype.layouts[layoutType] ?: Settings.readDefaultLayoutName(layoutType, context.prefs())
         return layoutCache.getOrPut(layoutType.name + layoutName) {
             createCacheLambda(layoutType, layoutName, context)

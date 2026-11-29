@@ -79,6 +79,8 @@ fun getPopupKeyOrder(subtype: InputMethodSubtype, prefs: SharedPreferences): Lis
 }
 
 fun getPopupKeyHintOrder(subtype: InputMethodSubtype, prefs: SharedPreferences): List<String> {
+    // Keyhaven: Code mode shows each letter's symbol (from the Code layout) as its hint
+    if (helium314.keyboard.keyhaven.code.CodeMode.isOn(prefs)) return listOf(POPUP_KEYS_LAYOUT)
     val string = subtype.getExtraValueOf(ExtraValue.HINT_ORDER)
         ?: prefs.getString(Settings.PREF_POPUP_KEYS_HINT_ORDER, Defaults.PREF_POPUP_KEYS_HINT_ORDER)!!
     return getEnabledPopupKeys(string)
