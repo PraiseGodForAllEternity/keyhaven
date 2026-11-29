@@ -139,8 +139,9 @@ val defaultToolbarPref by lazy {
             others.joinToString(Separators.ENTRY) { it.name + Separators.KV + false }
 }
 
-val defaultPinnedToolbarPref = entries.filterNot { it == CLOSE_HISTORY }.joinToString(Separators.ENTRY) {
-    it.name + Separators.KV + false
+// Keyhaven: mic pinned to the right of the suggestions by default, like Gboard
+val defaultPinnedToolbarPref = entries.filterNot { it == CLOSE_HISTORY }.sortedBy { it != VOICE }.joinToString(Separators.ENTRY) {
+    it.name + Separators.KV + (it == VOICE)
 }
 
 val defaultClipboardToolbarPref by lazy {
