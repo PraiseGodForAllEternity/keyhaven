@@ -794,7 +794,11 @@ public class LatinIME extends InputMethodService implements
                 editorInfo == null ? null : editorInfo.packageName);
         if (codeModeChanged) KeyboardLayoutSet.Companion.onKeyboardThemeChanged();
         helium314.keyboard.keyhaven.code.CodeEditing.INSTANCE.reset();
-        boolean isDifferentTextField = !restarting || inputTypeChanged || codeModeChanged;
+        // Keyhaven: per-app themes; if the app has a different theme, reload settings and the keyboard look
+        final boolean appThemeChanged = helium314.keyboard.keyhaven.themes.AppThemes.INSTANCE.onStartInput(
+                KtxKt.prefs(this), editorInfo == null ? null : editorInfo.packageName);
+        if (appThemeChanged) mKeyboardSwitcher.markThemeOutdated();
+        boolean isDifferentTextField = !restarting || inputTypeChanged || codeModeChanged || appThemeChanged;
 
         // we want to reload the settings before calling updateKeyboardTheme, because updateKeyboardTheme reads SettingsValues.mToolbarMode
         if (isDifferentTextField || !currentSettingsValues.hasSameOrientation(getResources().getConfiguration())) {

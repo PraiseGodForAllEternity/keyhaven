@@ -153,6 +153,11 @@ class KeyboardSwitcher private constructor() {
 
     /** Marks the theme as outdated. The theme will be reloaded next time the keyboard is shown.
      * If the keyboard is currently showing, theme will be reloaded immediately.  */
+    /** Keyhaven: mark the theme outdated without hiding the keyboard; it reloads the next time it starts */
+    fun markThemeOutdated() {
+        themeNeedsReload = true
+    }
+
     fun setThemeNeedsReload() {
         themeNeedsReload = true
         if (inputView == null || !latinIME.isInputViewShown) return  // will be reloaded right before showing IME

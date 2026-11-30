@@ -19,6 +19,13 @@ class ThemesTest {
     }
 
     @Test
+    fun everyThemeIsInExactlyOneGalleryGroup() {
+        val grouped = KeyhavenThemes.CATEGORIES.flatMap { it.second }
+        assertEquals(grouped.size, grouped.toSet().size, "a theme is in two groups")
+        assertEquals(KeyhavenThemes.BUILT_IN.map { it.id }.toSet(), grouped.toSet())
+    }
+
+    @Test
     fun themeSurvivesSavingAsJson() {
         val t = KeyhavenTheme("x", "Mine", KeyhavenTheme.BG_GRADIENT, 0xFF112233.toInt(), 0xFF445566.toInt(), 45,
             key = 0x33FFFFFF, keyAlpha = 200, accent = 0xFFFF0000.toInt(), text = -1, radiusDp = 20f,

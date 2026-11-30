@@ -357,6 +357,9 @@ public class KeyboardView extends View {
     // Draw key background.
     protected void onDrawKeyBackground(@NonNull final Key key, @NonNull final Canvas canvas,
             @NonNull final Drawable background) {
+        // Keyhaven rainbow themes color each key by where it is across the keyboard
+        if (background instanceof helium314.keyboard.keyhaven.themes.KeyShapeDrawable && getWidth() > 0)
+            ((helium314.keyboard.keyhaven.themes.KeyShapeDrawable) background).setPosition((key.getX() + key.getWidth() / 2f) / getWidth());
         final int keyWidth = key.getDrawWidth();
         final int keyHeight = key.getHeight();
         final int bgWidth, bgHeight, bgX, bgY;

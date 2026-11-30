@@ -19,6 +19,7 @@ import kotlin.math.min
  * backgrounds, which are drawn by [KeyShapeDrawable] (corner roundness, transparency, outline, glow).
  */
 class KeyhavenColors(val theme: KeyhavenTheme, private val base: Colors, private val density: Float) : Colors by base {
+    private val glows = theme.keyStyle == KeyhavenTheme.STYLE_GLOW || theme.keyStyle == KeyhavenTheme.STYLE_RAINBOW
 
     override fun selectAndColorDrawable(attr: TypedArray, color: ColorType): Drawable = when (color) {
         ColorType.KEY_BACKGROUND, ColorType.SPACE_BAR_BACKGROUND -> shape(KeyhavenThemes.withAlpha(theme.key, theme.keyAlpha), false)
@@ -32,7 +33,7 @@ class KeyhavenColors(val theme: KeyhavenTheme, private val base: Colors, private
      * key shape: past the glow and outline, and clear of the rounded corner. 0 if nothing needs to move.
      */
     fun hintInset(keyHeight: Int): Float {
-        val glow = if (theme.keyStyle == KeyhavenTheme.STYLE_GLOW) 3f * density else 0f
+        val glow = if (glows) 3f * density else 0f
         val line = if (theme.keyStyle == KeyhavenTheme.STYLE_FILLED) 0f else 1.5f * density
         // the corner of a rounded key cuts in diagonally; small for normal corners, capped for pill keys
         val radius = min(theme.radiusDp * density, keyHeight / 2f)
@@ -41,7 +42,9 @@ class KeyhavenColors(val theme: KeyhavenTheme, private val base: Colors, private
 
     private fun shape(fill: Int, action: Boolean): Drawable {
         val style = theme.keyStyle
-        val line = if (style == KeyhavenTheme.STYLE_FILLED || action) 0 else theme.outline
+        // rainbow keys get their color per key when drawn; white is just a placeholder
+        val line = if (style == KeyhavenTheme.STYLE_FILLED || action) 0
+            else if (style == KeyhavenTheme.STYLE_RAINBOW) 0xFFFFFFFF.toInt() else theme.outline
         val pressed = if ((fill ushr 24) < 0x20) KeyhavenThemes.withAlpha(theme.outline, 0x55)
             else brightenOrDarken(fill, isBrightColor(fill))
         return KeyShapeDrawable(
@@ -50,7 +53,8 @@ class KeyhavenColors(val theme: KeyhavenTheme, private val base: Colors, private
             lineColor = line,
             lineWidth = if (line == 0) 0f else 1.5f * density,
             radius = theme.radiusDp * density,
-            glow = if (style == KeyhavenTheme.STYLE_GLOW && !action) 3f * density else 0f,
+            glow = if (glows && !action) 3f * density else 0f,
+            rainbow = style == KeyhavenTheme.STYLE_RAINBOW && !action,
         )
     }
 }
@@ -63,7 +67,11 @@ class KeyShapeDrawable(
     private val lineWidth: Float,
     private val radius: Float,
     private val glow: Float,
+    /** color the outline by [position] across the keyboard (rainbow RGB) */
+    private val rainbow: Boolean = false,
 ) : Drawable() {
+    /** where this key is across the keyboard, 0 = left edge, 1 = right edge (set before drawing each key) */
+    var position = 0f
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -87,6 +95,12 @@ class KeyShapeDrawable(
         rect.inset(inset, inset)
         if (rect.width() <= 0 || rect.height() <= 0) return
         val r = min(radius, min(rect.width(), rect.height()) / 2)
+        if (rainbow) {
+            val c = rainbowColor(position)
+            linePaint.color = c
+            glowPaint.color = c
+            glowPaint.setShadowLayer(glow, 0f, 0f, c)
+        }
         if (glow > 0 && lineColor != 0) canvas.drawRoundRect(rect, r, r, glowPaint)
         fillPaint.color = if (pressed) pressedFill else fill
         if ((fillPaint.color ushr 24) != 0) canvas.drawRoundRect(rect, r, r, fillPaint)
@@ -118,3 +132,7 @@ class KeyShapeDrawable(
     @Deprecated("Deprecated in Java")
     override fun getOpacity() = PixelFormat.TRANSLUCENT
 }
+
+/** a bright color along the rainbow, [position] 0..1 left to right */
+fun rainbowColor(position: Float): Int =
+    android.graphics.Color.HSVToColor(floatArrayOf((position.coerceIn(0f, 1f) * 300f) % 360f, 0.85f, 1f))

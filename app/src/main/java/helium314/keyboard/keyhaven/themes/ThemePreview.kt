@@ -59,7 +59,8 @@ private fun DrawScope.drawKeys(theme: KeyhavenTheme) {
     val keyFill = KeyhavenThemes.withAlpha(theme.key, theme.keyAlpha)
     val functionalFill = KeyhavenThemes.withAlpha(theme.functional, theme.keyAlpha)
     val line = if (theme.keyStyle == KeyhavenTheme.STYLE_FILLED) 0 else theme.outline
-    val glow = if (theme.keyStyle == KeyhavenTheme.STYLE_GLOW) 4f * density else 0f
+    val rainbow = theme.keyStyle == KeyhavenTheme.STYLE_RAINBOW
+    val glow = if (theme.keyStyle == KeyhavenTheme.STYLE_GLOW || rainbow) 4f * density else 0f
     val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -86,6 +87,11 @@ private fun DrawScope.drawKeys(theme: KeyhavenTheme) {
         val r = min(radius, rect.height() / 2)
         fillPaint.color = fill
         if ((fill ushr 24) != 0) canvas.drawRoundRect(rect, r, r, fillPaint)
+        if (rainbow && !action) {
+            val c = rainbowColor(rect.centerX() / size.width)
+            linePaint.color = c
+            linePaint.setShadowLayer(glow, 0f, 0f, c)
+        }
         if (line != 0 && !action) canvas.drawRoundRect(rect, r, r, linePaint)
         if (label != null) {
             textPaint.color = if (action) (if (isBright(fill)) 0xFF202020.toInt() else -1) else theme.text

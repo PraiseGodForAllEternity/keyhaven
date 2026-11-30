@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,13 +67,15 @@ private val CLASSIC = listOf(KeyboardTheme.THEME_DYNAMIC, KeyboardTheme.THEME_LI
 /** Theme gallery: live previews of every theme; tap to use, pencil to make your own version. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ThemesScreen(onClickBack: () -> Unit, onEdit: (String) -> Unit, onMoreOptions: () -> Unit, onFeel: () -> Unit) {
+fun ThemesScreen(onClickBack: () -> Unit, onEdit: (String) -> Unit, onMoreOptions: () -> Unit, onFeel: () -> Unit, onAppThemes: () -> Unit) {
     val ctx = LocalContext.current
     val prefs = ctx.prefs()
     // refresh after coming back from the editor
     var version by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) { version++; onPauseOrDispose { } }
-    var selected by remember(version) { mutableStateOf(prefs.getString(Settings.PREF_THEME_COLORS, Defaults.PREF_THEME_COLORS)) }
+    // which slot taps apply to: both, or only the day or night theme
+    var slot by remember { mutableStateOf(KeyhavenThemes.Slot.BOTH) }
+    var selected by remember(version, slot) { mutableStateOf(KeyhavenThemes.selectedName(prefs, slot) ?: Defaults.PREF_THEME_COLORS) }
     val userThemes = remember(version) { KeyhavenThemes.userThemes(prefs) }
     val classic = remember { CLASSIC.filter { it != KeyboardTheme.THEME_DYNAMIC || android.os.Build.VERSION.SDK_INT >= 31 }
         .map { classicAsTheme(ctx, it) } }
@@ -94,26 +97,47 @@ fun ThemesScreen(onClickBack: () -> Unit, onEdit: (String) -> Unit, onMoreOption
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
+                    Text(stringResource(R.string.themes_apply_to), style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(start = 4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                        listOf(KeyhavenThemes.Slot.BOTH to R.string.themes_apply_both, KeyhavenThemes.Slot.DAY to R.string.themes_apply_day,
+                            KeyhavenThemes.Slot.NIGHT to R.string.themes_apply_night).forEach { (s, label) ->
+                            FilterChip(selected = slot == s, onClick = { slot = s }, label = { Text(stringResource(label)) })
+                        }
+                    }
+                    if (slot != KeyhavenThemes.Slot.BOTH) Text(stringResource(R.string.themes_day_night_detail),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp))
+                }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
                 KeyhavenNavRow(R.drawable.ic_settings_preferences, stringResource(R.string.feel_title), stringResource(R.string.feel_detail),
                     MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, onFeel)
+                KeyhavenNavRow(R.drawable.ic_settings_toolbar, stringResource(R.string.themes_per_app), stringResource(R.string.themes_per_app_detail),
+                    MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, onAppThemes)
+                }
             }
             header(ctx.getString(R.string.themes_yours))
             item { CreateCard { onEdit(EDIT_NEW) } }
             items(userThemes, key = { it.id }) { t ->
                 ThemeCard(t, loadImage(ctx, t), KeyhavenThemes.PREFIX + t.id == selected,
-                    onClick = { KeyhavenThemes.apply(ctx, t); selected = KeyhavenThemes.PREFIX + t.id },
+                    onClick = { KeyhavenThemes.apply(ctx, t, slot); selected = KeyhavenThemes.PREFIX + t.id },
                     onEdit = { onEdit(t.id) })
             }
-            header(ctx.getString(R.string.themes_keyhaven))
-            items(KeyhavenThemes.BUILT_IN, key = { it.id }) { t ->
+            KeyhavenThemes.CATEGORIES.forEach { (title, ids) ->
+                header(ctx.getString(title))
+                items(ids.mapNotNull { id -> KeyhavenThemes.BUILT_IN.firstOrNull { it.id == id } }, key = { it.id }) { t ->
                 ThemeCard(t, null, KeyhavenThemes.PREFIX + t.id == selected,
-                    onClick = { KeyhavenThemes.apply(ctx, t); selected = KeyhavenThemes.PREFIX + t.id },
+                    onClick = { KeyhavenThemes.apply(ctx, t, slot); selected = KeyhavenThemes.PREFIX + t.id },
                     onEdit = { onEdit(EDIT_COPY_PREFIX + t.id) })
+                }
             }
             header(ctx.getString(R.string.themes_classic))
             items(classic, key = { "classic_" + it.id }) { t ->
                 ThemeCard(t, null, t.id == selected,
-                    onClick = { KeyhavenThemes.applyClassic(ctx, t.id); selected = t.id }, onEdit = null)
+                    onClick = { KeyhavenThemes.applyClassic(ctx, t.id, slot); selected = t.id }, onEdit = null)
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 KeyhavenNavRow(R.drawable.ic_settings_appearance, stringResource(R.string.themes_more_options),
@@ -180,6 +204,9 @@ fun loadImage(context: Context, theme: KeyhavenTheme): Bitmap? =
     else theme.imageFile?.let { BitmapFactory.decodeFile(File(ThemeImage.dir(context), it).path) }
 
 /** A classic HeliBoard color theme as a Keyhaven theme, only for drawing its preview. */
+/** classic theme as a preview theme (shared with the per-app picker) */
+internal fun classicPreview(context: Context, name: String): KeyhavenTheme? = runCatching { classicAsTheme(context, name) }.getOrNull()
+
 private fun classicAsTheme(context: Context, name: String): KeyhavenTheme {
     val prefs = context.prefs()
     val style = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)!!

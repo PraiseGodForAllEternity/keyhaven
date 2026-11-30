@@ -136,6 +136,11 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
     <queries>
         <!-- Keyhaven: the GIF add-on (needed to see it on Android 11+) -->
         <package android:name="io.github.praisegodforalleternity.keyhaven.gifs" />
+        <!-- Keyhaven: list apps with a launcher icon, to choose per-app themes (no permission needed) -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
 
         <!-- To detect other IMEs -->
         <intent>
