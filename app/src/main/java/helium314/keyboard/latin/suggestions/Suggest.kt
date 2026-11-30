@@ -175,6 +175,9 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
                 )
             }
         }
+        // Keyhaven: like Gboard, show the best matching emoji in the strip (right slot) instead of leaving it
+        // below all the words in "more suggestions"
+        if (inputStyle == InputStyle.TYPING) moveFirstEmojiIntoStrip(suggestionsList, typedWordString)
         val isTypedWordValid = firstOccurrenceOfTypedWordInSuggestions > -1 || (!resultsArePredictions && !allowsToBeAutoCorrected)
         return SuggestedWords(suggestionsList, suggestionResults.rawSuggestions, typedWordInfo,
             isTypedWordValid, hasAutoCorrection || correctToCapitalizedWord, false, inputStyle, sequenceNumber)
@@ -540,6 +543,38 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
                         words.add(i, words.removeAt(firstNonEmojiIndex))
                     }
                 }
+            }
+        }
+
+        /**
+         * Keyhaven: moves the first emoji suggestion to index 2, which the strip shows in its right slot
+         * (index 0 is the typed word, 1 the autocorrection / top word). Does nothing if there's no emoji
+         * or the list is too short to keep two words in front of it.
+         */
+        @JvmStatic
+        fun moveFirstEmojiIntoStrip(words: MutableList<SuggestedWordInfo>, typedWord: String = "") {
+            if (words.size < 3) return
+            val emojiIndices = words.indices.filter { words[it].isEmoji }
+            if (emojiIndices.isEmpty()) return
+            // prefer the emoji whose Unicode name matches the typed word ("dog" -> DOG, not HOT DOG),
+            // otherwise keep the dictionary's order
+            val best = emojiIndices.maxByOrNull { emojiNameMatch(words[it].word, typedWord) * 1000 - it } ?: return
+            if (best == 2) return
+            words.add(2, words.removeAt(best))
+        }
+
+        /** 3: Unicode name is the word, 2: starts with it, 1: contains it as a word, 0: no match */
+        @JvmStatic
+        fun emojiNameMatch(emoji: String, typedWord: String): Int {
+            if (typedWord.isBlank() || emoji.isEmpty()) return 0
+            val name = runCatching { Character.getName(emoji.codePointAt(0)) }.getOrNull() ?: return 0
+            val word = typedWord.trim().uppercase(Locale.ROOT)
+            val parts = name.split(' ')
+            return when {
+                name == word -> 3
+                parts.first() == word -> 2
+                word in parts -> 1
+                else -> 0
             }
         }
 

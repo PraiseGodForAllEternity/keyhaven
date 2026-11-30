@@ -70,6 +70,7 @@ fun SettingsNavHost(
     ) {
         composable(SettingsDestination.Settings) { // Keyhaven: friendly home screen
             HomeScreen(
+                onClickBack = ::goBack,
                 onClickLook = { navController.navigate(SettingsDestination.Appearance) },
                 onClickTyping = { navController.navigate(SettingsDestination.TextCorrection) },
                 onClickTypingTest = { navController.navigate(SettingsDestination.TypingTest) },

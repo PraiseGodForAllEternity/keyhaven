@@ -123,6 +123,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     private val toolbarExpandKey = findViewById<ImageButton>(R.id.suggestions_strip_toolbar_key)
     private val incognitoIcon = KeyboardIconsSet.instance.getNewDrawable(ToolbarKey.INCOGNITO.name, context)
     private val toolbarArrowIcon = KeyboardIconsSet.instance.getNewDrawable(KeyboardIconsSet.NAME_TOOLBAR_KEY, context)
+    private val toolsCloseIcon = KeyboardIconsSet.instance.getNewDrawable(ToolbarKey.CLOSE_HISTORY.name, context) // Keyhaven
     private val defaultToolbarBackground: Drawable = toolbarExpandKey.background
     private val enabledToolKeyBackground = GradientDrawable()
     private var direction = 1 // 1 if LTR, -1 if RTL
@@ -339,6 +340,11 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, this, HapticEvent.KEY_PRESS)
         if (view === toolbarExpandKey) {
             // Keyhaven: the grid button opens a Gboard-style panel of tool tiles instead of a scrolling row
+            // like Gboard, the grid button shows an X while the panel is open
+            ToolsPanel.onShownChanged = { shown ->
+                toolbarExpandKey.setImageDrawable(if (shown) toolsCloseIcon else
+                    if (Settings.getValues().mIncognitoModeEnabled) incognitoIcon else toolbarArrowIcon)
+            }
             ToolsPanel.toggle(context) {
                 listener.onCodeInput(it, Constants.SUGGESTION_STRIP_COORDINATE, Constants.SUGGESTION_STRIP_COORDINATE, false)
             }
@@ -535,7 +541,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             toolbarExpandKey.setImageDrawable(incognitoIcon)
             toolbarExpandKey.isVisible = true
         } else {
-            toolbarExpandKey.setImageDrawable(toolbarArrowIcon)
+            toolbarExpandKey.setImageDrawable(if (ToolsPanel.isShowing) toolsCloseIcon else toolbarArrowIcon) // Keyhaven: X while the panel is open
             toolbarExpandKey.isVisible = toolbarIsExpandable
         }
 

@@ -3,6 +3,11 @@ Keyhaven is a private Android keyboard that keeps your typing on your phone. The
 It is a fork of [HeliBoard](https://github.com/HeliBorg/HeliBoard) (GPL-3.0). Planned additions: Gboard-style typing feel and
 accuracy tuning, a full theme editor, a coding layout, and GIF search through a separate, optional add-on app (the keyboard itself never goes online).
 
+## Included data
+- `app/src/main/assets/dicts/emoji_en.dict` (emoji suggestions while typing in English) comes from
+  [aosp-dictionaries](https://codeberg.org/Helium314/aosp-dictionaries) (`emoji_cldr_signal_dictionaries`), built from
+  Unicode CLDR annotations (Unicode License V3) and Signal's emoji search data (AGPL-3.0).
+
 ## Verifying downloads
 Both apps in each [release](https://github.com/PraiseGodForAllEternity/keyhaven/releases) (Keyhaven and KeyhavenGifs) are signed with the same key. Its SHA-256 certificate fingerprint is:
 

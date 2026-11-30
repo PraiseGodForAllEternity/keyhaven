@@ -245,7 +245,7 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
         var forceTheme: String? = null
         /** Keyhaven: intent extra to open settings on a given screen (only screens listed in [OPENABLE_SCREENS]) */
         const val EXTRA_SCREEN = "keyhaven_screen"
-        val OPENABLE_SCREENS = setOf(SettingsDestination.CodeMode)
+        val OPENABLE_SCREENS = setOf(SettingsDestination.CodeMode, SettingsDestination.Toolbar)
     }
 
     override fun onSharedPreferenceChanged(prefereces: SharedPreferences?, key: String?) {

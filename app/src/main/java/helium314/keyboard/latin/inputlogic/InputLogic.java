@@ -878,6 +878,13 @@ public final class InputLogic {
                 commitTyped(sv, LastComposedWord.NOT_A_SEPARATOR);
                 mLatinIME.launchGifPicker();
                 break;
+            case KeyCode.TOOLS_PANEL: // Keyhaven: grid key on the Code mode bottom row
+                commitTyped(sv, LastComposedWord.NOT_A_SEPARATOR);
+                helium314.keyboard.keyhaven.code.ToolsPanel.INSTANCE.toggle(mLatinIME, code -> {
+                    mLatinIME.mKeyboardActionListener.onCodeInput(code, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false);
+                    return kotlin.Unit.INSTANCE;
+                });
+                break;
             case KeyCode.SNIPPETS: // Keyhaven
                 commitTyped(sv, LastComposedWord.NOT_A_SEPARATOR);
                 SnippetPanel.INSTANCE.toggle(mLatinIME, this::insertSnippet);

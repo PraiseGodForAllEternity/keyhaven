@@ -62,6 +62,7 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun HomeScreen(
+    onClickBack: () -> Unit,
     onClickLook: () -> Unit,
     onClickTyping: () -> Unit,
     onClickTypingTest: () -> Unit,
@@ -102,7 +103,10 @@ fun HomeScreen(
             .verticalScroll(rememberScrollState())
     ) {
         // header
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 16.dp, bottom = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, end = 8.dp, top = 16.dp, bottom = 8.dp)) {
+            IconButton(onClick = onClickBack) {
+                Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.spoken_description_action_previous))
+            }
             Box(Modifier.size(44.dp).background(colors.primary, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
                 Text("K", color = colors.onPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             }

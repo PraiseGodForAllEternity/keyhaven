@@ -1436,6 +1436,8 @@ public class LatinIME extends InputMethodService implements
      *  keyboard. Hiding and re-showing (setThemeNeedsReload) can make the app drop the keyboard. */
     public void reloadKeyboardInPlace() {
         loadKeyboard();
+        // Code mode hides or shows the suggestion strip: add or remove it to match
+        mKeyboardSwitcher.updateKeyboardTheme(mDisplayContext);
     }
 
     private void loadKeyboard() {

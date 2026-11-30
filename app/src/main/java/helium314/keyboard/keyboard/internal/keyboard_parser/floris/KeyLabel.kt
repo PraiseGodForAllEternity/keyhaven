@@ -92,6 +92,10 @@ object KeyLabel {
     }
 
     fun keyLabelToActualLabel(label: String, params: KeyboardParams): String {
+        // Keyhaven: Code mode hides the suggestion strip, so the emoji key becomes the tools key (grid) there
+        if (label == toolbarKeyStrings[ToolbarKey.EMOJI] && params.mId.element.isAlphabet
+                && helium314.keyboard.latin.settings.Settings.getValues()?.mCodeMode == true)
+            return "!icon/${KeyboardIconsSet.NAME_TOOLBAR_KEY}|!code/${KeyCode.TOOLS_PANEL}"
         val newLabel = when (label) {
             SYMBOL_ALPHA -> if (params.mId.element.isAlphabet) {
                 params.mLocaleKeyboardInfos.labelSymbol
