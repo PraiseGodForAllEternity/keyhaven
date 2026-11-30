@@ -10,6 +10,8 @@ import android.graphics.drawable.GradientDrawable
 import androidx.core.content.edit
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.KeyboardTheme
+import helium314.keyboard.keyhaven.feel.KeyEffects
+import helium314.keyboard.keyhaven.feel.SoundPacks
 import helium314.keyboard.latin.common.Colors
 import helium314.keyboard.latin.common.DefaultColors
 import helium314.keyboard.latin.settings.Settings
@@ -50,6 +52,10 @@ data class KeyhavenTheme(
     val lineColor: Int? = null,
     /** bold letters on the keys */
     val boldLetters: Boolean = false,
+    /** key press effect that goes with this theme (KeyEffects id), or null to keep the current one */
+    val effect: String? = null,
+    /** sound pack that goes with this theme (SoundPacks id), used only if key sounds are on */
+    val sound: String? = null,
 ) {
     val outline get() = lineColor ?: accent
 
@@ -78,36 +84,36 @@ object KeyhavenThemes {
     /** curated themes shown in the gallery */
     val BUILT_IN: List<KeyhavenTheme> by lazy { listOf(
         KeyhavenTheme("aurora", "Aurora", KeyhavenTheme.BG_GRADIENT, c("#0f2027"), c("#2c5364"), 45,
-            key = w(0x26), keyAlpha = 255, accent = c("#4ade80"), text = c("#ffffff"), radiusDp = 10f),
+            key = w(0x26), keyAlpha = 255, accent = c("#4ade80"), text = c("#ffffff"), radiusDp = 10f, effect = "ripple"),
         KeyhavenTheme("sunset", "Sunset", KeyhavenTheme.BG_GRADIENT, c("#ff7e5f"), c("#feb47b"), 45,
             key = w(0x40), accent = c("#d9480f"), text = c("#ffffff"), radiusDp = 10f),
         KeyhavenTheme("ocean", "Ocean Deep", KeyhavenTheme.BG_GRADIENT, c("#000428"), c("#004e92"), 90,
-            key = w(0x22), accent = c("#38bdf8"), text = c("#ffffff"), radiusDp = 10f),
+            key = w(0x22), accent = c("#38bdf8"), text = c("#ffffff"), radiusDp = 10f, effect = "ripple"),
         KeyhavenTheme("neon", "Neon Night", KeyhavenTheme.BG_SOLID, c("#0a0a12"),
             key = c("#0a0a12"), keyAlpha = 0, accent = c("#ff00e6"), text = c("#e0fbff"), radiusDp = 10f,
-            keyStyle = KeyhavenTheme.STYLE_GLOW, lineColor = c("#00f0ff")),
+            keyStyle = KeyhavenTheme.STYLE_GLOW, lineColor = c("#00f0ff"), effect = "glow"),
         KeyhavenTheme("synthwave", "Synthwave", KeyhavenTheme.BG_GRADIENT, c("#2b1055"), c("#d53369"), 90,
             key = c("#2b1055"), keyAlpha = 0x55, accent = c("#01cdfe"), text = c("#ffffff"), radiusDp = 10f,
-            keyStyle = KeyhavenTheme.STYLE_GLOW, lineColor = c("#ff71ce")),
+            keyStyle = KeyhavenTheme.STYLE_GLOW, lineColor = c("#ff71ce"), effect = "glow", sound = "retro"),
         KeyhavenTheme("cyberpunk", "Cyberpunk", KeyhavenTheme.BG_SOLID, c("#0d0221"),
             key = c("#0d0221"), keyAlpha = 0, accent = c("#00f0ff"), text = c("#fcee0a"), radiusDp = 3f,
-            keyStyle = KeyhavenTheme.STYLE_GLOW, lineColor = c("#fcee0a")),
+            keyStyle = KeyhavenTheme.STYLE_GLOW, lineColor = c("#fcee0a"), effect = "sparks", sound = "retro"),
         KeyhavenTheme("matrix", "Matrix", KeyhavenTheme.BG_SOLID, c("#000000"),
             key = c("#001a08"), keyAlpha = 0xCC, accent = c("#00ff41"), text = c("#00ff41"), radiusDp = 4f,
-            keyStyle = KeyhavenTheme.STYLE_OUTLINE, lineColor = c("#0a7a2a")),
+            keyStyle = KeyhavenTheme.STYLE_OUTLINE, lineColor = c("#0a7a2a"), effect = "sparks", sound = "retro"),
         KeyhavenTheme("amber", "Retro Terminal", KeyhavenTheme.BG_SOLID, c("#1a1200"),
             key = c("#1a1200"), keyAlpha = 0, accent = c("#ffb000"), text = c("#ffb000"), radiusDp = 2f,
-            keyStyle = KeyhavenTheme.STYLE_OUTLINE, lineColor = c("#7a5500")),
+            keyStyle = KeyhavenTheme.STYLE_OUTLINE, lineColor = c("#7a5500"), sound = "retro"),
         KeyhavenTheme("amoled", "AMOLED", KeyhavenTheme.BG_SOLID, c("#000000"),
             key = c("#121212"), functional = c("#1f1f1f"), accent = c("#8ab4f8"), text = c("#ffffff"), radiusDp = 8f),
         KeyhavenTheme("graphite", "Graphite Pill", KeyhavenTheme.BG_SOLID, c("#1f1f23"),
-            key = c("#2c2c31"), functional = c("#3a3a42"), accent = c("#a8c7fa"), text = c("#f5f5f5"), radiusDp = 24f),
+            key = c("#2c2c31"), functional = c("#3a3a42"), accent = c("#a8c7fa"), text = c("#f5f5f5"), radiusDp = 24f, sound = "mechanical"),
         KeyhavenTheme("glass", "Glass", KeyhavenTheme.BG_GRADIENT, c("#232526"), c("#414345"), 45,
             key = w(0x1A), accent = c("#90caf9"), text = c("#ffffff"), radiusDp = 12f,
-            keyStyle = KeyhavenTheme.STYLE_OUTLINE, lineColor = w(0x33)),
+            keyStyle = KeyhavenTheme.STYLE_OUTLINE, lineColor = w(0x33), effect = "ripple", sound = "soft"),
         KeyhavenTheme("paper", "Paper", KeyhavenTheme.BG_SOLID, c("#f4f1ea"),
             key = c("#fffdf8"), accent = c("#2b2b2b"), text = c("#1a1a1a"), radiusDp = 6f,
-            keyStyle = KeyhavenTheme.STYLE_OUTLINE, lineColor = c("#2b2b2b")),
+            keyStyle = KeyhavenTheme.STYLE_OUTLINE, lineColor = c("#2b2b2b"), sound = "typewriter"),
         KeyhavenTheme("arctic", "Arctic", KeyhavenTheme.BG_GRADIENT, c("#dfe9f7"), c("#ffffff"), 90,
             key = c("#ffffff"), functional = c("#e3ecf9"), accent = c("#3b82f6"), text = c("#1e3a5f"), radiusDp = 10f),
         KeyhavenTheme("mint", "Mint", KeyhavenTheme.BG_GRADIENT, c("#d4fc79"), c("#96e6a1"), 45,
@@ -115,15 +121,15 @@ object KeyhavenThemes {
         KeyhavenTheme("lavender", "Lavender", KeyhavenTheme.BG_GRADIENT, c("#e0c3fc"), c("#8ec5fc"), 45,
             key = w(0x99), accent = c("#7c4dff"), text = c("#2d2350"), radiusDp = 12f),
         KeyhavenTheme("blossom", "Cherry Blossom", KeyhavenTheme.BG_GRADIENT, c("#fbc2eb"), c("#a6c1ee"), 90,
-            key = w(0x99), accent = c("#ec4899"), text = c("#4a2c40"), radiusDp = 14f),
+            key = w(0x99), accent = c("#ec4899"), text = c("#4a2c40"), radiusDp = 14f, effect = "pop", sound = "bubble"),
         KeyhavenTheme("candy", "Candy", KeyhavenTheme.BG_GRADIENT, c("#ff9a9e"), c("#fad0c4"), 45,
-            key = w(0xB3), accent = c("#ff6f91"), text = c("#5a2a35"), radiusDp = 24f),
+            key = w(0xB3), accent = c("#ff6f91"), text = c("#5a2a35"), radiusDp = 24f, effect = "pop", sound = "bubble"),
         KeyhavenTheme("peach", "Peach", KeyhavenTheme.BG_SOLID, c("#ffe5d9"),
             key = c("#fff4ee"), functional = c("#ffd0bd"), accent = c("#ff8a65"), text = c("#5c3d2e"), radiusDp = 14f),
         KeyhavenTheme("forest", "Forest", KeyhavenTheme.BG_GRADIENT, c("#134e5e"), c("#71b280"), 90,
             key = b(0x33), accent = c("#a5d6a7"), text = c("#ffffff"), radiusDp = 10f),
         KeyhavenTheme("coffee", "Coffee", KeyhavenTheme.BG_SOLID, c("#3e2723"),
-            key = c("#4e342e"), functional = c("#5d4037"), accent = c("#ffab40"), text = c("#ffe0b2"), radiusDp = 8f),
+            key = c("#4e342e"), functional = c("#5d4037"), accent = c("#ffab40"), text = c("#ffe0b2"), radiusDp = 8f, sound = "mechanical"),
     ) }
 
     fun userThemes(prefs: SharedPreferences): List<KeyhavenTheme> =
@@ -153,10 +159,14 @@ object KeyhavenThemes {
 
     /** Uses [theme] for day and night. Keyhaven themes draw their own key shapes, which need key borders on. */
     fun apply(context: Context, theme: KeyhavenTheme) {
-        context.prefs().edit {
+        val prefs = context.prefs()
+        prefs.edit {
             putString(Settings.PREF_THEME_COLORS, PREFIX + theme.id)
             putString(Settings.PREF_THEME_COLORS_NIGHT, PREFIX + theme.id)
             putBoolean(Settings.PREF_THEME_KEY_BORDERS, true)
+            // the theme's key press effect and sound (sound only if key sounds are already on)
+            theme.effect?.let { putString(KeyEffects.PREF, it) }
+            if (theme.sound != null && prefs.getBoolean(Settings.PREF_SOUND_ON, false)) putString(SoundPacks.PREF, theme.sound)
         }
         KeyboardSwitcher.getInstance().setThemeNeedsReload()
     }

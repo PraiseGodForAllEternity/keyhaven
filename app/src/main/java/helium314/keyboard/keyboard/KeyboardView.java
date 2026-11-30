@@ -240,6 +240,7 @@ public class KeyboardView extends View {
         super.onDraw(canvas);
         if (canvas.isHardwareAccelerated()) {
             onDrawKeyboard(canvas);
+            onDrawOverlay(canvas);
             return;
         }
 
@@ -253,7 +254,11 @@ public class KeyboardView extends View {
             onDrawKeyboard(mOffscreenCanvas);
         }
         canvas.drawBitmap(mOffscreenBuffer, 0.0f, 0.0f, null);
+        onDrawOverlay(canvas);
     }
+
+    /** Keyhaven: drawn on top of the keys (key press effects) */
+    protected void onDrawOverlay(@NonNull final Canvas canvas) { }
 
     private boolean maybeAllocateOffscreenBuffer() {
         final int width = getWidth();

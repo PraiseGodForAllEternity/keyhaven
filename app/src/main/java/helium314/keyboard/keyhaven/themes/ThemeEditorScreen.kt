@@ -53,6 +53,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import helium314.keyboard.keyhaven.feel.KeyEffects
+import helium314.keyboard.keyhaven.feel.SoundPacks
 import helium314.keyboard.keyhaven.settings.KeyhavenCard
 import helium314.keyboard.keyhaven.settings.KeyhavenSectionLabel
 import helium314.keyboard.latin.R
@@ -194,6 +196,19 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
                 }
                 SwitchRow(stringResource(R.string.theme_bold_letters), theme.boldLetters) { theme = theme.copy(boldLetters = it) }
                 ColorRow(stringResource(R.string.theme_color_accent), theme.accent) { colorDialog = "accent" to theme.accent }
+            }
+
+            KeyhavenSectionLabel(stringResource(R.string.theme_feel))
+            KeyhavenCard {
+                ChipRow(listOf("" to stringResource(R.string.theme_feel_keep)) +
+                    KeyEffects.STYLES.map { it.id to stringResource(it.nameRes) }, theme.effect ?: "") {
+                    theme = theme.copy(effect = it.ifEmpty { null })
+                }
+                ChipRow(listOf("" to stringResource(R.string.theme_feel_keep)) +
+                    SoundPacks.PACKS.map { it.id to stringResource(it.nameRes) }, theme.sound ?: "") {
+                    theme = theme.copy(sound = it.ifEmpty { null })
+                    if (it.isNotEmpty()) SoundPacks.preview(ctx, it)
+                }
             }
 
             Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

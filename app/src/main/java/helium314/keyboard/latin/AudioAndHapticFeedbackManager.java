@@ -6,6 +6,8 @@
 
 package helium314.keyboard.latin;
 
+import helium314.keyboard.keyhaven.feel.SoundPacks;
+import helium314.keyboard.latin.utils.KtxKt;
 import android.content.Context;
 import android.media.AudioManager;
 import android.os.Vibrator;
@@ -38,6 +40,10 @@ public final class AudioAndHapticFeedbackManager {
         return sInstance;
     }
 
+    // Keyhaven sound packs
+    private Context mContext;
+    private boolean mSoundPackLoaded;
+
     private AudioAndHapticFeedbackManager() {
         // Intentional empty constructor for singleton.
     }
@@ -47,6 +53,7 @@ public final class AudioAndHapticFeedbackManager {
     }
 
     private void initInternal(final Context context) {
+        mContext = context.getApplicationContext();
         mAudioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
         mVibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
     }
@@ -89,6 +96,11 @@ public final class AudioAndHapticFeedbackManager {
         if (hapticEvent != HapticEvent.KEY_PRESS) {
             return;
         }
+        // Keyhaven: sound packs, with the same on/off, volume and Do Not Disturb rules as the system sounds
+        if (mSoundPackLoaded) {
+            final float v = mSettingsValues.mKeypressSoundVolume < 0 ? 0.6f : mSettingsValues.mKeypressSoundVolume;
+            if (SoundPacks.INSTANCE.play(code, v)) return;
+        }
         final int sound = switch (code) {
             case KeyCode.DELETE -> AudioManager.FX_KEYPRESS_DELETE;
             case Constants.CODE_ENTER -> AudioManager.FX_KEYPRESS_RETURN;
@@ -121,10 +133,15 @@ public final class AudioAndHapticFeedbackManager {
     public void onSettingsChanged(final SettingsValues settingsValues) {
         mSettingsValues = settingsValues;
         mSoundOn = reevaluateIfSoundIsOn();
+        // Keyhaven: load the chosen sound pack (only while key sounds are on)
+        mSoundPackLoaded = mContext != null && mSoundOn
+                && SoundPacks.INSTANCE.prepare(mContext, SoundPacks.INSTANCE.selected(KtxKt.prefs(mContext)));
     }
 
     public void onRingerModeChanged(boolean doNotDisturb) {
         mDoNotDisturb = doNotDisturb;
         mSoundOn = reevaluateIfSoundIsOn();
+        mSoundPackLoaded = mContext != null && mSoundOn && mSettingsValues != null
+                && SoundPacks.INSTANCE.prepare(mContext, SoundPacks.INSTANCE.selected(KtxKt.prefs(mContext)));
     }
 }

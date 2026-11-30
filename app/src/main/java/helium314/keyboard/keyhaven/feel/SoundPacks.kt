@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package helium314.keyboard.keyhaven.feel
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.media.AudioAttributes
+import android.media.SoundPool
+import androidx.core.content.edit
+import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
+import helium314.keyboard.latin.R
+import helium314.keyboard.latin.common.Constants
+import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.prefs
+
+/**
+ * Key press sound packs, made for Keyhaven and bundled in the app (res/raw/kh_*), so they work offline.
+ * Each pack has a sound for letters, space, delete and enter. "system" uses the phone's own click sounds.
+ */
+object SoundPacks {
+    const val PREF = "keyhaven_sound_pack"
+    const val SYSTEM = "system"
+
+    data class Pack(val id: String, val nameRes: Int, val key: Int, val space: Int, val delete: Int, val enter: Int)
+
+    val PACKS = listOf(
+        Pack("mechanical", R.string.sound_mechanical, R.raw.kh_mech_key, R.raw.kh_mech_space, R.raw.kh_mech_del, R.raw.kh_mech_enter),
+        Pack("typewriter", R.string.sound_typewriter, R.raw.kh_type_key, R.raw.kh_type_space, R.raw.kh_type_del, R.raw.kh_type_enter),
+        Pack("soft", R.string.sound_soft, R.raw.kh_soft_key, R.raw.kh_soft_space, R.raw.kh_soft_del, R.raw.kh_soft_enter),
+        Pack("bubble", R.string.sound_bubble, R.raw.kh_bub_key, R.raw.kh_bub_space, R.raw.kh_bub_del, R.raw.kh_bub_enter),
+        Pack("retro", R.string.sound_retro, R.raw.kh_retro_key, R.raw.kh_retro_space, R.raw.kh_retro_del, R.raw.kh_retro_enter),
+    )
+
+    fun selected(prefs: SharedPreferences): String = prefs.getString(PREF, SYSTEM) ?: SYSTEM
+
+    /** Chooses a pack; any pack other than "system" also switches key press sound on. */
+    fun select(context: Context, id: String) {
+        context.prefs().edit {
+            putString(PREF, id)
+            if (id != SYSTEM) putBoolean(Settings.PREF_SOUND_ON, true)
+        }
+    }
+
+    private var pool: SoundPool? = null
+    private var loadedPack: String? = null
+    /** sound ids in the pool: key, space, delete, enter */
+    private var ids = IntArray(4)
+
+    /** Prepares the selected pack (call when settings change). Returns false for the system sounds. */
+    @Synchronized
+    fun prepare(context: Context, packId: String): Boolean {
+        if (packId == SYSTEM) { release(); return false }
+        if (packId == loadedPack && pool != null) return true
+        val pack = PACKS.firstOrNull { it.id == packId } ?: run { release(); return false }
+        release()
+        val p = SoundPool.Builder()
+            .setMaxStreams(6)
+            .setAudioAttributes(AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build())
+            .build()
+        ids = intArrayOf(pack.key, pack.space, pack.delete, pack.enter).map { p.load(context, it, 1) }.toIntArray()
+        pool = p
+        loadedPack = packId
+        return true
+    }
+
+    @Synchronized
+    fun release() {
+        pool?.release()
+        pool = null
+        loadedPack = null
+    }
+
+    /** Plays the pack's sound for [code]; [volume] 0..1. Returns false if no pack is loaded. */
+    fun play(code: Int, volume: Float): Boolean {
+        val p = pool ?: return false
+        val id = ids[slot(code)]
+        if (id == 0) return false
+        p.play(id, volume, volume, 1, 0, 1f)
+        return true
+    }
+
+    /** 0 key, 1 space, 2 delete, 3 enter */
+    fun slot(code: Int) = when (code) {
+        Constants.CODE_SPACE -> 1
+        KeyCode.DELETE -> 2
+        Constants.CODE_ENTER -> 3
+        else -> 0
+    }
+
+    /** Plays a short sample of a pack once, for choosing it in settings. */
+    fun preview(context: Context, packId: String) {
+        val pack = PACKS.firstOrNull { it.id == packId } ?: return
+        val p = SoundPool.Builder().setMaxStreams(4).build()
+        val samples = listOf(pack.key, pack.key, pack.space, pack.enter)
+        var loaded = 0
+        val loadedIds = samples.map { p.load(context, it, 1) }
+        p.setOnLoadCompleteListener { pool, _, _ ->
+            if (++loaded < samples.size) return@setOnLoadCompleteListener
+            // type a little rhythm: key, key, space, enter
+            val handler = android.os.Handler(android.os.Looper.getMainLooper())
+            loadedIds.forEachIndexed { i, id -> handler.postDelayed({ pool.play(id, 0.8f, 0.8f, 1, 0, 1f) }, i * 160L) }
+            handler.postDelayed({ pool.release() }, samples.size * 160L + 1200L)
+        }
+    }
+}

@@ -6,6 +6,8 @@
 
 package helium314.keyboard.keyboard;
 
+import helium314.keyboard.keyhaven.themes.KeyhavenColors;
+import helium314.keyboard.keyhaven.feel.KeyEffects;
 import android.animation.AnimatorInflater;
 import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
@@ -96,6 +98,9 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
 
     // Drawing preview placer view
     private final DrawingPreviewPlacerView mDrawingPreviewPlacerView;
+    // Keyhaven key press effects
+    private final KeyEffects mKeyEffects = new KeyEffects(this);
+    private String mKeyEffectStyle = KeyEffects.NONE;
     private final int[] mOriginCoords = CoordinateUtils.newInstance();
     private final GestureFloatingTextDrawingPreview mGestureFloatingTextDrawingPreview;
     private final GestureTrailsDrawingPreview mGestureTrailsDrawingPreview;
@@ -306,6 +311,12 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         // Remove any pending messages, except dismissing preview and key repeat.
         mTimerHandler.cancelLongPressTimers();
         super.setKeyboard(keyboard);
+        // Keyhaven: key press effect style and color (theme accent, or the outline color of outlined themes)
+        mKeyEffectStyle = KeyEffects.Companion.selected(KtxKt.prefs(getContext()));
+        final Colors effectColors = Settings.getValues().mColors;
+        mKeyEffects.setColor(effectColors instanceof KeyhavenColors
+                ? ((KeyhavenColors) effectColors).getTheme().getOutline()
+                : effectColors.get(ColorType.ACTION_KEY_BACKGROUND));
         mKeyDetector.setKeyboard(
                 keyboard, -getPaddingLeft(), -getPaddingTop() + getVerticalCorrection());
         PointerTracker.setKeyDetector(mKeyDetector);
@@ -361,6 +372,8 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     public void onKeyPressed(@NonNull final Key key, final boolean withPreview) {
         key.onPressed();
         invalidateKey(key);
+        // Keyhaven: key press effect (ripple, glow, pop, sparks)
+        if (!mKeyEffectStyle.equals(KeyEffects.NONE)) mKeyEffects.onKeyPressed(key, mKeyEffectStyle, getPaddingLeft(), getPaddingTop());
 
         final Keyboard keyboard = getKeyboard();
         if (keyboard == null) {
@@ -699,6 +712,11 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
             }
         }
         invalidateKey(mSpaceKey);
+    }
+
+    @Override
+    protected void onDrawOverlay(@NonNull final Canvas canvas) {
+        mKeyEffects.draw(canvas);
     }
 
     @Override

@@ -28,6 +28,27 @@
     <string name="code_mode_on">Code mode on: Esc, Tab, Ctrl, arrows and symbols. Autocorrect off.</string>
     <string name="code_mode_off">Code mode off</string>
     <string name="snippets">Snippets</string>
+    <!-- Sounds and effects -->
+    <string name="feel_title">Sounds and effects</string>
+    <string name="feel_detail">Key press sounds and animations</string>
+    <string name="feel_effect">Key press effect</string>
+    <string name="feel_sound">Key press sound</string>
+    <string name="feel_sound_detail">Made for Keyhaven and built in, so they work offline. Choosing one turns key sounds on.</string>
+    <string name="feel_tap_to_hear">Tap to hear it</string>
+    <string name="feel_sound_and_vibration">Volume and vibration</string>
+    <string name="effect_none">None</string>
+    <string name="effect_ripple">Ripple</string>
+    <string name="effect_glow">Glow</string>
+    <string name="effect_pop">Pop</string>
+    <string name="effect_sparks">Sparks</string>
+    <string name="sound_system">Phone\'s own clicks</string>
+    <string name="sound_mechanical">Mechanical</string>
+    <string name="sound_typewriter">Typewriter</string>
+    <string name="sound_soft">Soft tick</string>
+    <string name="sound_bubble">Bubble</string>
+    <string name="sound_retro">Retro 8-bit</string>
+    <string name="theme_feel">Effect and sound</string>
+    <string name="theme_feel_keep">Keep mine</string>
     <!-- Themes -->
     <string name="themes_title">Themes</string>
     <string name="themes_detail">Gradients, pictures, glowing keys and your own designs</string>

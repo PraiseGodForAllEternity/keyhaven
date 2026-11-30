@@ -66,7 +66,7 @@ private val CLASSIC = listOf(KeyboardTheme.THEME_DYNAMIC, KeyboardTheme.THEME_LI
 /** Theme gallery: live previews of every theme; tap to use, pencil to make your own version. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ThemesScreen(onClickBack: () -> Unit, onEdit: (String) -> Unit, onMoreOptions: () -> Unit) {
+fun ThemesScreen(onClickBack: () -> Unit, onEdit: (String) -> Unit, onMoreOptions: () -> Unit, onFeel: () -> Unit) {
     val ctx = LocalContext.current
     val prefs = ctx.prefs()
     // refresh after coming back from the editor
@@ -93,6 +93,10 @@ fun ThemesScreen(onClickBack: () -> Unit, onEdit: (String) -> Unit, onMoreOption
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                KeyhavenNavRow(R.drawable.ic_settings_preferences, stringResource(R.string.feel_title), stringResource(R.string.feel_detail),
+                    MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, onFeel)
+            }
             header(ctx.getString(R.string.themes_yours))
             item { CreateCard { onEdit(EDIT_NEW) } }
             items(userThemes, key = { it.id }) { t ->
