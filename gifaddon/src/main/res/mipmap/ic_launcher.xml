@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Keyhaven GIFs icon for Android before 8: black tile, gold frame and GIF -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M24,6H84A18,18 0,0 1,102 24V84A18,18 0,0 1,84 102H24A18,18 0,0 1,6 84V24A18,18 0,0 1,24 6Z" android:fillColor="#FF111111"/>
+    <path android:pathData="M39,29H69A10,10 0,0 1,79 39V69A10,10 0,0 1,69 79H39A10,10 0,0 1,29 69V39A10,10 0,0 1,39 29Z" android:strokeWidth="5" android:strokeColor="#FFD4AF37" android:fillColor="#00000000"/>
+    <group android:scaleX="1.25" android:scaleY="1.25" android:translateX="24" android:translateY="24">
+        <path android:pathData="M18,17h-5a2,2 0,0 0,-2 2v10a2,2 0,0 0,2 2h5a2,2 0,0 0,2 -2v-5h-4v2h2v3h-4v-10h4v1h2v-1a2,2 0,0 0,-2 -2z" android:fillColor="#FFD4AF37"/>
+        <path android:pathData="M23,17h2v14h-2z" android:fillColor="#FFD4AF37"/>
+        <path android:pathData="M28,17h9v2h-7v4h6v2h-6v6h-2z" android:fillColor="#FFD4AF37"/>
+    </group>
+</vector>

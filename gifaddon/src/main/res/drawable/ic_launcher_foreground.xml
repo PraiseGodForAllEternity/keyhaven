@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Keyhaven GIFs icon: the keyboard's gold keycap frame with GIF in gold -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M39,29H69A10,10 0,0 1,79 39V69A10,10 0,0 1,69 79H39A10,10 0,0 1,29 69V39A10,10 0,0 1,39 29Z" android:strokeWidth="5" android:fillColor="#00000000">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="29" android:startY="29" android:endX="79" android:endY="79">
+                <item android:offset="0" android:color="#FF8C6A1C"/>
+                <item android:offset="0.28" android:color="#FFE9CC6E"/>
+                <item android:offset="0.48" android:color="#FFB58A2C"/>
+                <item android:offset="0.7" android:color="#FFF6E39A"/>
+                <item android:offset="1" android:color="#FF8F6A20"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M39.5,32H68.5A8,8 0,0 1,76 39.5V68.5A8,8 0,0 1,68.5 76H39.5A8,8 0,0 1,32 68.5V39.5A8,8 0,0 1,39.5 32Z"
+        android:strokeWidth="0.6" android:strokeColor="#995A4410" android:fillColor="#00000000"/>
+    <group android:scaleX="1.25" android:scaleY="1.25" android:translateX="24" android:translateY="24">
+        <path android:pathData="M18,17h-5a2,2 0,0 0,-2 2v10a2,2 0,0 0,2 2h5a2,2 0,0 0,2 -2v-5h-4v2h2v3h-4v-10h4v1h2v-1a2,2 0,0 0,-2 -2z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="11" android:startY="17" android:endX="37" android:endY="31">
+                    <item android:offset="0" android:color="#FF8C6A1C"/>
+                    <item android:offset="0.3" android:color="#FFE9CC6E"/>
+                    <item android:offset="0.55" android:color="#FFB58A2C"/>
+                    <item android:offset="0.78" android:color="#FFF6E39A"/>
+                    <item android:offset="1" android:color="#FF8F6A20"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M23,17h2v14h-2z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="11" android:startY="17" android:endX="37" android:endY="31">
+                    <item android:offset="0" android:color="#FF8C6A1C"/>
+                    <item android:offset="0.3" android:color="#FFE9CC6E"/>
+                    <item android:offset="0.55" android:color="#FFB58A2C"/>
+                    <item android:offset="0.78" android:color="#FFF6E39A"/>
+                    <item android:offset="1" android:color="#FF8F6A20"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M28,17h9v2h-7v4h6v2h-6v6h-2z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="11" android:startY="17" android:endX="37" android:endY="31">
+                    <item android:offset="0" android:color="#FF8C6A1C"/>
+                    <item android:offset="0.3" android:color="#FFE9CC6E"/>
+                    <item android:offset="0.55" android:color="#FFB58A2C"/>
+                    <item android:offset="0.78" android:color="#FFF6E39A"/>
+                    <item android:offset="1" android:color="#FF8F6A20"/>
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>
