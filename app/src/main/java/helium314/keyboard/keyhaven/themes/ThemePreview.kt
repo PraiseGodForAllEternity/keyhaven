@@ -7,6 +7,12 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -24,9 +30,17 @@ private val ROWS = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
  * [image] is the theme's (processed) background picture, if it has one.
  */
 @Composable
-fun ThemePreview(theme: KeyhavenTheme, image: Bitmap?, modifier: Modifier = Modifier) {
+fun ThemePreview(theme: KeyhavenTheme, image: Bitmap?, modifier: Modifier = Modifier, animate: Boolean = false) {
+    val animation = remember(theme) { KeyhavenThemes.animationFor(theme) }
+    // a still frame in the gallery, moving in the editor
+    var time by remember { mutableLongStateOf(2500L) }
+    if (animate && animation != null) LaunchedEffect(animation) {
+        val start = withFrameMillis { it }
+        while (true) withFrameMillis { time = 2500L + it - start }
+    }
     Canvas(modifier) {
         drawBackground(theme, image)
+        animation?.draw(drawContext.canvas.nativeCanvas, size.width.toInt(), size.height.toInt(), time, size.width / 360f)
         drawKeys(theme)
     }
 }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.keyhaven.themes
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -77,6 +79,14 @@ fun ThemesScreen(onClickBack: () -> Unit, onEdit: (String) -> Unit, onMoreOption
     var slot by remember { mutableStateOf(KeyhavenThemes.Slot.BOTH) }
     var selected by remember(version, slot) { mutableStateOf(KeyhavenThemes.selectedName(prefs, slot) ?: Defaults.PREF_THEME_COLORS) }
     val userThemes = remember(version) { KeyhavenThemes.userThemes(prefs) }
+    // import a shared theme file
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val t = ThemeFiles.import(ctx, uri)
+        android.widget.Toast.makeText(ctx, if (t != null) ctx.getString(R.string.theme_imported, t.name)
+            else ctx.getString(R.string.theme_import_failed), android.widget.Toast.LENGTH_LONG).show()
+        version++
+    }
     val classic = remember { CLASSIC.filter { it != KeyboardTheme.THEME_DYNAMIC || android.os.Build.VERSION.SDK_INT >= 31 }
         .map { classicAsTheme(ctx, it) } }
 
@@ -121,6 +131,7 @@ fun ThemesScreen(onClickBack: () -> Unit, onEdit: (String) -> Unit, onMoreOption
             }
             header(ctx.getString(R.string.themes_yours))
             item { CreateCard { onEdit(EDIT_NEW) } }
+            item { ImportCard { importer.launch(arrayOf("*/*")) } }
             items(userThemes, key = { it.id }) { t ->
                 ThemeCard(t, loadImage(ctx, t), KeyhavenThemes.PREFIX + t.id == selected,
                     onClick = { KeyhavenThemes.apply(ctx, t, slot); selected = KeyhavenThemes.PREFIX + t.id },
@@ -221,4 +232,17 @@ private fun classicAsTheme(context: Context, name: String): KeyhavenTheme {
         text = c.get(ColorType.KEY_TEXT),
         radiusDp = if (style == KeyboardTheme.STYLE_ROUNDED) 12f else 5f,
     )
+}
+
+@Composable
+private fun ImportCard(onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(ThemeImage.ASPECT).clip(RoundedCornerShape(16.dp))
+            .border(BorderStroke(2.dp, colors.outline), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+            Text("⇣", fontSize = 36.sp, color = colors.onSurfaceVariant)
+        }
+        Text(stringResource(R.string.theme_import), style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp))
+    }
 }

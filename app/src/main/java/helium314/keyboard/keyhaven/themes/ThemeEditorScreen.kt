@@ -97,6 +97,12 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
     var colorDialog by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
 
+    // save the theme as a file anywhere (works even without apps to share to)
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream") /* keeps the .keyhaven-theme name as is */) { uri ->
+        if (uri != null && existing != null) android.widget.Toast.makeText(ctx,
+            if (ThemeFiles.saveTo(ctx, existing, uri)) R.string.theme_saved_file else R.string.theme_import_failed,
+            android.widget.Toast.LENGTH_SHORT).show()
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             source = ThemeImage.load(ctx, uri)
@@ -134,7 +140,7 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
         )
         // live preview stays on top while scrolling the controls
         ThemePreview(theme, preview, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
-            .aspectRatio(ThemeImage.ASPECT).clip(RoundedCornerShape(18.dp)))
+            .aspectRatio(ThemeImage.ASPECT).clip(RoundedCornerShape(18.dp)), animate = true)
 
         Column(Modifier.verticalScroll(rememberScrollState())) {
             OutlinedTextField(theme.name, { theme = theme.copy(name = it.take(40)) },
@@ -198,6 +204,15 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
                 ColorRow(stringResource(R.string.theme_color_accent), theme.accent) { colorDialog = "accent" to theme.accent }
             }
 
+            KeyhavenSectionLabel(stringResource(R.string.theme_animation))
+            Text(stringResource(R.string.theme_animation_detail), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 28.dp, vertical = 2.dp))
+            KeyhavenCard {
+                ChipRow(ThemeAnimation.KINDS.map { it.first to stringResource(it.second) }, theme.animation ?: ThemeAnimation.NONE) {
+                    theme = theme.copy(animation = it.takeIf { k -> k != ThemeAnimation.NONE })
+                }
+            }
+
             KeyhavenSectionLabel(stringResource(R.string.theme_feel))
             KeyhavenCard {
                 ChipRow(listOf("" to stringResource(R.string.theme_feel_keep)) +
@@ -211,9 +226,14 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
                 }
             }
 
-            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = ::save) { Text(stringResource(R.string.theme_save_and_use)) }
                 if (existing != null) OutlinedButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.theme_delete)) }
+            }
+            // share with friends: through an app, or as a file
+            if (existing != null) Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = { ThemeFiles.share(ctx, existing) }) { Text(stringResource(R.string.theme_share)) }
+                OutlinedButton(onClick = { saver.launch(ThemeFiles.fileName(existing)) }) { Text(stringResource(R.string.theme_save_file)) }
             }
             Spacer(Modifier.height(24.dp))
         }

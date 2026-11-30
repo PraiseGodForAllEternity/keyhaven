@@ -5,6 +5,8 @@ import android.graphics.drawable.GradientDrawable
 import helium314.keyboard.keyhaven.themes.KeyhavenTheme
 import helium314.keyboard.keyhaven.themes.KeyhavenThemes
 import helium314.keyboard.keyhaven.themes.ThemeImage
+import helium314.keyboard.keyhaven.themes.ThemeAnimation
+import helium314.keyboard.keyhaven.themes.ThemeFiles
 import kotlinx.serialization.json.Json
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -23,6 +25,32 @@ class ThemesTest {
         val grouped = KeyhavenThemes.CATEGORIES.flatMap { it.second }
         assertEquals(grouped.size, grouped.toSet().size, "a theme is in two groups")
         assertEquals(KeyhavenThemes.BUILT_IN.map { it.id }.toSet(), grouped.toSet())
+    }
+
+    @Test
+    fun importedThemesAreCleanedUp() {
+        val evil = KeyhavenTheme("x", "0000" + "n".repeat(200), "weird", 1, 1, 77, imageFile = "../../etc/passwd",
+            key = 1, keyAlpha = 9999, accent = 1, text = 1, radiusDp = Float.NaN, keyStyle = "script",
+            effect = "rm -rf", sound = "http://x", animation = "javascript")
+        val t = ThemeFiles.sanitize(evil, "new")
+        assertEquals("new", t.id)
+        assertEquals(40, t.name.length)
+        assertEquals(KeyhavenTheme.BG_SOLID, t.bgType)
+        assertEquals(45, t.gradientAngle)
+        assertEquals(null, t.imageFile)
+        assertEquals(255, t.keyAlpha)
+        assertEquals(8f, t.radiusDp)
+        assertEquals(KeyhavenTheme.STYLE_FILLED, t.keyStyle)
+        assertEquals(null, t.effect)
+        assertEquals(null, t.sound)
+        assertEquals(null, t.animation)
+    }
+
+    @Test
+    fun animatedThemesUseKnownAnimations() {
+        val kinds = ThemeAnimation.KINDS.map { it.first }
+        KeyhavenThemes.BUILT_IN.mapNotNull { it.animation }.forEach { assertTrue(it in kinds, it) }
+        assertEquals(6, KeyhavenThemes.BUILT_IN.count { KeyhavenThemes.isAnimated(it) })
     }
 
     @Test

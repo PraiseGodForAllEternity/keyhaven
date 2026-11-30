@@ -28,6 +28,13 @@ class KeyhavenColors(val theme: KeyhavenTheme, private val base: Colors, private
         else -> base.selectAndColorDrawable(attr, color)
     }
 
+    override fun setBackground(view: android.view.View, color: ColorType) {
+        val animation = if (color == ColorType.MAIN_BACKGROUND) KeyhavenThemes.animationFor(theme) else null
+        if (animation == null) { base.setBackground(view, color); return }
+        // moving background: the theme's normal background with the animation drawn over it
+        view.background = AnimatedBackground(view.context, KeyhavenThemes.backgroundDrawable(view.context, theme), theme.bg, animation)
+    }
+
     /**
      * How far corner hints (the small numbers and symbols) must move in so they sit inside this theme's
      * key shape: past the glow and outline, and clear of the rounded corner. 0 if nothing needs to move.

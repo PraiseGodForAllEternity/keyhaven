@@ -57,6 +57,8 @@ data class KeyhavenTheme(
     val effect: String? = null,
     /** sound pack that goes with this theme (SoundPacks id), used only if key sounds are on */
     val sound: String? = null,
+    /** moving background (ThemeAnimation kind), or null for none */
+    val animation: String? = null,
 ) {
     val outline get() = lineColor ?: accent
 
@@ -191,6 +193,26 @@ object KeyhavenThemes {
             key = w(0xA6), accent = c("#e75480"), text = c("#3d2a35"), radiusDp = 14f, effect = "pop"),
         KeyhavenTheme("summer", "Summer", KeyhavenTheme.BG_GRADIENT, c("#f6d365"), c("#fda085"), 45,
             key = w(0x66), accent = c("#e8590c"), text = c("#4a2c0f"), radiusDp = 14f, effect = "ripple"),
+
+        // animated (moving backgrounds)
+        KeyhavenTheme("snowfall", "Snowfall", KeyhavenTheme.BG_GRADIENT, c("#0b1d3a"), c("#2a4a7a"), 270,
+            key = w(0x22), accent = c("#90caf9"), text = c("#ffffff"), radiusDp = 12f, effect = "sparks", sound = "soft",
+            animation = "snow"),
+        KeyhavenTheme("starry", "Starry Night", KeyhavenTheme.BG_GRADIENT, c("#020111"), c("#20124d"), 270,
+            key = w(0x18), accent = c("#ffd166"), text = c("#f1f1ff"), radiusDp = 10f,
+            keyStyle = KeyhavenTheme.STYLE_OUTLINE, lineColor = w(0x30), effect = "glow", animation = "stars"),
+        KeyhavenTheme("rainy", "Rainy Day", KeyhavenTheme.BG_GRADIENT, c("#3a4750"), c("#606c76"), 270,
+            key = w(0x26), accent = c("#a7c7e7"), text = c("#f2f5f7"), radiusDp = 10f, effect = "ripple", sound = "soft",
+            animation = "rain"),
+        KeyhavenTheme("bubbles", "Bubbles", KeyhavenTheme.BG_GRADIENT, c("#4facfe"), c("#00f2fe"), 270,
+            key = w(0x55), accent = c("#0061ff"), text = c("#ffffff"), radiusDp = 18f, effect = "pop", sound = "bubble",
+            animation = "bubbles"),
+        KeyhavenTheme("fireflies", "Fireflies", KeyhavenTheme.BG_GRADIENT, c("#0b2015"), c("#16351f"), 270,
+            key = b(0x33), accent = c("#d9f99d"), text = c("#ecfccb"), radiusDp = 10f, effect = "glow",
+            animation = "fireflies"),
+        KeyhavenTheme("lava", "Lava Lamp", KeyhavenTheme.BG_GRADIENT, c("#3a0ca3"), c("#f72585"), 45,
+            key = w(0x26), accent = c("#ffbe0b"), text = c("#ffffff"), radiusDp = 16f, effect = "pop",
+            animation = "flow"),
     ) }
 
     /** gallery groups: a title and the theme ids in it */
@@ -202,6 +224,7 @@ object KeyhavenThemes {
         R.string.themes_cat_developer to listOf("catppuccin_mocha", "catppuccin_latte", "dracula", "nord", "gruvbox", "tokyo_night", "solarized"),
         R.string.themes_cat_keycaps to listOf("rose", "botanical", "laser", "miami", "dolch"),
         R.string.themes_cat_seasonal to listOf("winter", "spooky", "spring", "summer"),
+        R.string.themes_cat_animated to listOf("snowfall", "starry", "rainy", "bubbles", "fireflies", "lava"),
     )
 
     fun userThemes(prefs: SharedPreferences): List<KeyhavenTheme> =
@@ -293,8 +316,16 @@ object KeyhavenThemes {
         val base = DefaultColors(
             themeStyle, true, theme.accent, theme.bg, keyFill, functionalFill, keyFill,
             theme.text, theme.hint ?: withAlpha(theme.text, 0x99),
-            keyboardBackground = backgroundDrawable(context, theme),
+            // animated themes need a see-through suggestion strip, which DefaultColors gives when there's a background drawable
+            keyboardBackground = backgroundDrawable(context, theme)
+                ?: if (isAnimated(theme)) android.graphics.drawable.ColorDrawable(theme.bg) else null,
         )
         return KeyhavenColors(theme, base, context.resources.displayMetrics.density)
     }
+
+    fun isAnimated(theme: KeyhavenTheme) = theme.animation != null && theme.animation != ThemeAnimation.NONE
+
+    /** the moving layer for [theme], or null */
+    fun animationFor(theme: KeyhavenTheme): ThemeAnimation? =
+        if (!isAnimated(theme)) null else ThemeAnimation(theme.animation!!, theme.accent, theme.bg, theme.bg2)
 }
