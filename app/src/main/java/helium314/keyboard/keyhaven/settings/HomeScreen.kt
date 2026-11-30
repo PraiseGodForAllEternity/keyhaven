@@ -5,7 +5,13 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.view.inputmethod.InputMethodManager
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import helium314.keyboard.latin.utils.KeyhavenAppTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -107,8 +113,9 @@ fun HomeScreen(
             IconButton(onClick = onClickBack) {
                 Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.spoken_description_action_previous))
             }
-            Box(Modifier.size(44.dp).background(colors.primary, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-                Text("K", color = colors.onPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            // the real app icon: keycap foreground on the icon's near-black, showing its middle like a launcher does
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF121110)), contentAlignment = Alignment.Center) {
+                Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(66.dp))
             }
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 Text(stringResource(R.string.english_ime_name), style = MaterialTheme.typography.headlineSmall)
@@ -117,14 +124,24 @@ fun HomeScreen(
             IconButton(onClick = onClickAllSettings) {
                 Icon(painterResource(R.drawable.sym_keyboard_search_lxx), stringResource(R.string.home_all_settings))
             }
+            val light = KeyhavenAppTheme.light.value ?: KeyhavenAppTheme.isLight(ctx)
+            IconButton(onClick = { KeyhavenAppTheme.setLight(ctx, !light) }) {
+                Icon(painterResource(if (light) R.drawable.ic_kh_moon else R.drawable.ic_kh_sun),
+                    stringResource(if (light) R.string.home_dark_look else R.string.home_light_look), tint = colors.primary)
+            }
         }
 
         // status
         if (isActive) {
-            KeyhavenCard(containerColor = colors.primaryContainer) {
-                Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {
-                    Text(stringResource(R.string.home_status_on), style = MaterialTheme.typography.titleMedium, color = colors.onPrimaryContainer)
-                    Text(stringResource(R.string.home_status_on_detail), style = MaterialTheme.typography.bodyMedium, color = colors.onPrimaryContainer)
+            KeyhavenCard {
+                Row(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(40.dp).background(colors.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(painterResource(R.drawable.ic_kh_shield), null, Modifier.size(22.dp), tint = colors.primary)
+                    }
+                    Column(Modifier.padding(start = 14.dp)) {
+                        Text(stringResource(R.string.home_status_on), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.home_status_on_detail), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    }
                 }
             }
         } else {

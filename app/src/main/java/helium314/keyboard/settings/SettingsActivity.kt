@@ -100,6 +100,9 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
         val cv = runBlocking { cvDeferred.await() }
         runBlocking { jobs.joinAll() }
         cv.setContent {
+            // Keyhaven: switch the system bar icons when light/dark is changed on the home screen
+            val appLight by helium314.keyboard.latin.utils.KeyhavenAppTheme.light
+            androidx.compose.runtime.LaunchedEffect(appLight) { appLight?.let { applySystemBars(it) } }
             Theme {
                 Surface {
                     val dictUri by dictUriFlow.collectAsState()
@@ -169,7 +172,14 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
             intent = null
         }
 
-        enableEdgeToEdge()
+        applySystemBars(helium314.keyboard.latin.utils.KeyhavenAppTheme.isLight(this))
+    }
+
+    /** Keyhaven: status and navigation bar icons follow the app's own light/dark choice, not the phone's */
+    fun applySystemBars(light: Boolean) {
+        val t = android.graphics.Color.TRANSPARENT
+        val style = if (light) androidx.activity.SystemBarStyle.light(t, t) else androidx.activity.SystemBarStyle.dark(t)
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 
     override fun onStart() {

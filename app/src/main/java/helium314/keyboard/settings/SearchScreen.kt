@@ -73,18 +73,22 @@ fun SearchSettingsScreen(
                     Column(
                         Modifier.verticalScroll(rememberScrollState()).then(Modifier.padding(innerPadding))
                     ) {
-                        settings.forEach {
-                            if (it is Int) {
-                                PreferenceCategory(stringResource(it))
-                            } else {
-                                // this only animates appearing prefs
-                                // a solution would be using a list(visible to key)
-                                AnimatedVisibility(visible = it != null) {
-                                    if (it != null)
-                                        SettingsActivity.settingsContainer[it]?.Preference()
+                        // Keyhaven: each section (the settings after a header) sits on its own rounded card
+                        val groups = mutableListOf<Pair<Int?, MutableList<Any?>>>(null to mutableListOf())
+                        settings.forEach { if (it is Int) groups.add(it to mutableListOf()) else groups.last().second.add(it) }
+                        groups.forEach { (header, items) ->
+                            if (header != null) helium314.keyboard.keyhaven.settings.KeyhavenSectionLabel(stringResource(header))
+                            if (items.any { it != null }) helium314.keyboard.keyhaven.settings.KeyhavenCard {
+                                items.forEach {
+                                    // this only animates appearing prefs
+                                    AnimatedVisibility(visible = it != null) {
+                                        if (it != null)
+                                            SettingsActivity.settingsContainer[it]?.Preference()
+                                    }
                                 }
                             }
                         }
+                        androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = 16.dp))
                     }
                     // lazyColumn has janky scroll for a while (not sure why compose gets smoother after a while)
                     // maybe related to unnecessary recompositions? but even for just displaying text it's there

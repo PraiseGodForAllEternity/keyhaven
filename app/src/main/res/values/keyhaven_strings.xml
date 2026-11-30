@@ -177,6 +177,11 @@
     <string name="keyhaven_reset_touch_confirm">Forget all learned tap positions and go back to the default key centers?</string>
     <!-- Keyhaven home and privacy screens -->
     <string name="home_tagline">Private by design</string>
+    <string name="welcome_privacy">A private keyboard. It has no internet access, so what you type never leaves this phone.</string>
+    <string name="welcome_step_enable_detail">Turn it on in your phone\'s keyboard list</string>
+    <string name="welcome_step_switch_detail">Pick it as the keyboard you type with</string>
+    <string name="home_light_look">Light look</string>
+    <string name="home_dark_look">Dark look</string>
     <string name="home_status_on">Keyhaven is on</string>
     <string name="home_status_on_detail">Your typing never leaves this phone. The keyboard has no internet access.</string>
     <string name="home_status_off">Keyhaven isn\'t your active keyboard</string>
