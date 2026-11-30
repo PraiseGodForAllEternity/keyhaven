@@ -252,6 +252,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             context, suggestedWords, suggestionsStrip, this
         )
         isExternalSuggestionVisible = false
+        if (suggestedWords.isEmpty()) showIdleShortcuts() // Keyhaven
         updateKeys()
     }
 
@@ -566,6 +567,21 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         pinnedKeys.addView(copy)
     }
 
+    /**
+     * Keyhaven: like Gboard, when there are no word suggestions the strip shows a few evenly spaced
+     * shortcuts (Clipboard, Code mode, GIF) between the grid button and the pinned keys (mic).
+     */
+    private fun showIdleShortcuts() {
+        suggestionsStrip.removeAllViews()
+        val colors = Settings.getValues().mColors
+        for (key in IDLE_SHORTCUTS) {
+            val button = createToolbarKey(context, key)
+            button.layoutParams = LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)
+            setupKey(button, colors)
+            suggestionsStrip.addView(button)
+        }
+    }
+
     private fun setupKey(view: ImageButton, colors: Colors) {
         view.setOnClickListener(this)
         view.setOnLongClickListener(this)
@@ -579,5 +595,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         var DEBUG_SUGGESTIONS = false
         private const val DEBUG_INFO_TEXT_SIZE_IN_DIP = 6.5f
         private val TAG = SuggestionStripView::class.java.simpleName
+        /** Keyhaven: shortcuts shown in the strip when there's nothing to suggest */
+        private val IDLE_SHORTCUTS = listOf(ToolbarKey.CLIPBOARD, ToolbarKey.CODE, ToolbarKey.GIF)
     }
 }
