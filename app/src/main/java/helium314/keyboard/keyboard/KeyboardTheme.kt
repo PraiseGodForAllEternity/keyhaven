@@ -5,6 +5,7 @@
  */
 package helium314.keyboard.keyboard
 
+import helium314.keyboard.keyhaven.themes.KeyhavenThemes
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Color
@@ -144,7 +145,13 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             return getThemeColors(themeName!!, themeStyle!!, context, prefs, isNight)
         }
 
-        private fun getThemeColors(themeName: String, themeStyle: String, context: Context, prefs: SharedPreferences, isNight: Boolean): Colors {
+        fun getThemeColors(themeName: String, themeStyle: String, context: Context, prefs: SharedPreferences, isNight: Boolean): Colors {
+            // Keyhaven themes (gradients, pictures, key shapes); fall back to Material You if the theme was deleted
+            if (themeName.startsWith(KeyhavenThemes.PREFIX)) {
+                val theme = KeyhavenThemes.find(prefs, themeName.removePrefix(KeyhavenThemes.PREFIX))
+                return if (theme != null) KeyhavenThemes.colors(context, theme, themeStyle)
+                    else getThemeColors(THEME_DYNAMIC, themeStyle, context, prefs, isNight)
+            }
             val hasBorders = prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS)
             val backgroundImage = Settings.readUserBackgroundImage(context, isNight)
             return when (themeName) {

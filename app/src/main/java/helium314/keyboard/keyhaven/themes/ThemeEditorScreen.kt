@@ -1,0 +1,275 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package helium314.keyboard.keyhaven.themes
+
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import helium314.keyboard.keyhaven.settings.KeyhavenCard
+import helium314.keyboard.keyhaven.settings.KeyhavenSectionLabel
+import helium314.keyboard.latin.R
+import helium314.keyboard.latin.utils.prefs
+import helium314.keyboard.settings.dialogs.ConfirmationDialog
+import helium314.keyboard.settings.dialogs.ColorPickerDialog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** gradient directions offered in the editor (Android gradient angle to a small arrow) */
+private val DIRECTIONS = listOf(270 to "↓", 315 to "↘", 0 to "→", 45 to "↗")
+
+/**
+ * Theme editor with a live preview: background (color, gradient or picture with crop position, blur and
+ * darkening), key color and transparency, corner roundness, key style (filled, outline, glow), text and accent.
+ * [editArg] is [EDIT_NEW], [EDIT_COPY_PREFIX] + a built-in theme id, or a user theme id.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
+    val ctx = LocalContext.current
+    val prefs = ctx.prefs()
+    val existing = remember { KeyhavenThemes.userThemes(prefs).firstOrNull { it.id == editArg } }
+    var theme by remember {
+        mutableStateOf(when {
+            existing != null -> existing
+            editArg.startsWith(EDIT_COPY_PREFIX) -> KeyhavenThemes.find(prefs, editArg.removePrefix(EDIT_COPY_PREFIX))
+                ?.let { it.copy(id = KeyhavenThemes.newId(), name = ctx.getString(R.string.theme_copy_name, it.name)) }
+            else -> null
+        } ?: KeyhavenTheme(KeyhavenThemes.newId(), ctx.getString(R.string.theme_new_name), KeyhavenTheme.BG_GRADIENT,
+            bg = 0xFF1e3c72.toInt(), bg2 = 0xFF2a5298.toInt(), key = 0x33FFFFFF, accent = 0xFF64b5f6.toInt(),
+            text = 0xFFFFFFFF.toInt(), radiusDp = 12f))
+    }
+    // picture editing: the chosen source picture and how it's cut, blurred and darkened
+    var source by remember { mutableStateOf<Bitmap?>(null) }
+    var position by remember { mutableStateOf(0.5f) }
+    var blur by remember { mutableStateOf(0f) }
+    var dim by remember { mutableStateOf(0.25f) }
+    var preview by remember { mutableStateOf(if (existing != null) loadImage(ctx, existing) else null) }
+    var colorDialog by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            source = ThemeImage.load(ctx, uri)
+            if (source != null) theme = theme.copy(bgType = KeyhavenTheme.BG_IMAGE)
+        }
+    }
+    LaunchedEffect(source, position, blur, dim) {
+        val src = source ?: return@LaunchedEffect
+        preview = withContext(Dispatchers.Default) { ThemeImage.process(src, position, blur, dim, outWidth = 540) }
+    }
+
+    fun save() {
+        var t = theme
+        val src = source
+        if (t.bgType == KeyhavenTheme.BG_IMAGE && src != null) {
+            val processed = ThemeImage.process(src, position, blur, dim)
+            t = t.copy(imageFile = ThemeImage.save(ctx, processed, t.id), bg = ThemeImage.averageColor(processed))
+        }
+        if (t.bgType == KeyhavenTheme.BG_IMAGE && t.imageFile == null) t = t.copy(bgType = KeyhavenTheme.BG_SOLID)
+        KeyhavenThemes.saveUserTheme(prefs, t)
+        KeyhavenThemes.apply(ctx, t)
+        onClickBack()
+    }
+
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
+        TopAppBar(
+            title = { Text(stringResource(if (existing != null) R.string.theme_edit else R.string.theme_create)) },
+            windowInsets = WindowInsets(0),
+            navigationIcon = {
+                IconButton(onClick = onClickBack) {
+                    Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.spoken_description_action_previous))
+                }
+            },
+            actions = { TextButton(onClick = ::save) { Text(stringResource(R.string.theme_save)) } },
+        )
+        // live preview stays on top while scrolling the controls
+        ThemePreview(theme, preview, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
+            .aspectRatio(ThemeImage.ASPECT).clip(RoundedCornerShape(18.dp)))
+
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            OutlinedTextField(theme.name, { theme = theme.copy(name = it.take(40)) },
+                label = { Text(stringResource(R.string.theme_name)) }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+
+            KeyhavenSectionLabel(stringResource(R.string.theme_background))
+            KeyhavenCard {
+                ChipRow(listOf(
+                    KeyhavenTheme.BG_SOLID to stringResource(R.string.theme_bg_solid),
+                    KeyhavenTheme.BG_GRADIENT to stringResource(R.string.theme_bg_gradient),
+                    KeyhavenTheme.BG_IMAGE to stringResource(R.string.theme_bg_picture),
+                ), theme.bgType) { type ->
+                    if (type == KeyhavenTheme.BG_IMAGE && source == null && theme.imageFile == null) picker.launch("image/*")
+                    else theme = theme.copy(bgType = type)
+                }
+                when (theme.bgType) {
+                    KeyhavenTheme.BG_SOLID -> ColorRow(stringResource(R.string.theme_color_background), theme.bg) { colorDialog = "bg" to theme.bg }
+                    KeyhavenTheme.BG_GRADIENT -> {
+                        ColorRow(stringResource(R.string.theme_color_gradient_1), theme.bg) { colorDialog = "bg" to theme.bg }
+                        ColorRow(stringResource(R.string.theme_color_gradient_2), theme.bg2) { colorDialog = "bg2" to theme.bg2 }
+                        ChipRow(DIRECTIONS.map { it.first.toString() to it.second }, theme.gradientAngle.toString()) {
+                            theme = theme.copy(gradientAngle = it.toInt())
+                        }
+                    }
+                    KeyhavenTheme.BG_IMAGE -> {
+                        OutlinedButton(onClick = { picker.launch("image/*") }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            Text(stringResource(R.string.theme_choose_picture))
+                        }
+                        if (source != null) {
+                            SliderRow(stringResource(R.string.theme_picture_position), position) { position = it }
+                            SliderRow(stringResource(R.string.theme_picture_blur), blur) { blur = it }
+                            SliderRow(stringResource(R.string.theme_picture_darken), dim) { dim = it }
+                        }
+                    }
+                }
+            }
+
+            KeyhavenSectionLabel(stringResource(R.string.theme_keys))
+            KeyhavenCard {
+                ChipRow(listOf(
+                    KeyhavenTheme.STYLE_FILLED to stringResource(R.string.theme_style_filled),
+                    KeyhavenTheme.STYLE_OUTLINE to stringResource(R.string.theme_style_outline),
+                    KeyhavenTheme.STYLE_GLOW to stringResource(R.string.theme_style_glow),
+                ), theme.keyStyle) { theme = theme.copy(keyStyle = it) }
+                ColorRow(stringResource(R.string.theme_color_keys), theme.key) { colorDialog = "key" to theme.key }
+                ColorRow(stringResource(R.string.theme_color_functional), theme.functional) { colorDialog = "functional" to theme.functional }
+                if (theme.keyStyle != KeyhavenTheme.STYLE_FILLED)
+                    ColorRow(stringResource(R.string.theme_color_outline), theme.outline) { colorDialog = "line" to theme.outline }
+                SliderRow(stringResource(R.string.theme_key_opacity), theme.keyAlpha / 255f) { theme = theme.copy(keyAlpha = (it * 255).toInt()) }
+                SliderRow(stringResource(R.string.theme_key_roundness), theme.radiusDp / 24f) { theme = theme.copy(radiusDp = it * 24f) }
+            }
+
+            KeyhavenSectionLabel(stringResource(R.string.theme_text_and_accent))
+            KeyhavenCard {
+                ColorRow(stringResource(R.string.theme_color_text), theme.text) { colorDialog = "text" to theme.text }
+                ColorRow(stringResource(R.string.theme_color_hint), theme.hint ?: KeyhavenThemes.withAlpha(theme.text, 0x99)) {
+                    colorDialog = "hint" to (theme.hint ?: KeyhavenThemes.withAlpha(theme.text, 0x99))
+                }
+                SwitchRow(stringResource(R.string.theme_bold_letters), theme.boldLetters) { theme = theme.copy(boldLetters = it) }
+                ColorRow(stringResource(R.string.theme_color_accent), theme.accent) { colorDialog = "accent" to theme.accent }
+            }
+
+            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = ::save) { Text(stringResource(R.string.theme_save_and_use)) }
+                if (existing != null) OutlinedButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.theme_delete)) }
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+
+    colorDialog?.let { (which, initial) ->
+        ColorPickerDialog(
+            onDismissRequest = { colorDialog = null },
+            initialColor = initial,
+            title = stringResource(R.string.theme_pick_color),
+            showDefault = false,
+            onDefault = { },
+            onConfirmed = { c ->
+                theme = when (which) {
+                    "bg" -> theme.copy(bg = c)
+                    "bg2" -> theme.copy(bg2 = c)
+                    "key" -> theme.copy(key = c)
+                    "functional" -> theme.copy(functional = c)
+                    "line" -> theme.copy(lineColor = c)
+                    "text" -> theme.copy(text = c)
+                    "hint" -> theme.copy(hint = c)
+                    else -> theme.copy(accent = c)
+                }
+                colorDialog = null
+            },
+        )
+    }
+    if (confirmDelete && existing != null) {
+        ConfirmationDialog(
+            onDismissRequest = { confirmDelete = false },
+            onConfirmed = { KeyhavenThemes.deleteUserTheme(ctx, existing); onClickBack() },
+            content = { Text(stringResource(R.string.theme_delete_confirm, existing.name)) },
+        )
+    }
+}
+
+@Composable
+private fun ChipRow(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (id, label) -> FilterChip(selected = id == selected, onClick = { onSelect(id) }, label = { Text(label) }) }
+    }
+}
+
+@Composable
+private fun ColorRow(title: String, color: Int, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Box(Modifier.size(28.dp).clip(CircleShape).background(checker()).background(Color(color))
+            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
+    }
+}
+
+/** light grey behind color swatches so see-through colors are visible */
+@Composable
+private fun checker() = MaterialTheme.colorScheme.surfaceVariant
+
+@Composable
+private fun SliderRow(title: String, value: Float, onChange: (Float) -> Unit) {
+    Column(Modifier.padding(horizontal = 18.dp, vertical = 2.dp)) {
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        Slider(value = value.coerceIn(0f, 1f), onValueChange = onChange)
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange)
+    }
+}

@@ -27,6 +27,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import helium314.keyboard.keyhaven.themes.KeyhavenColors;
 import helium314.keyboard.keyboard.emoji.EmojiPageKeyboardView;
 import helium314.keyboard.keyboard.internal.KeyDrawParams;
 import helium314.keyboard.keyboard.internal.KeyVisualAttributes;
@@ -390,13 +391,20 @@ public class KeyboardView extends View {
         float labelBaseline = centerY;
         final String label = key.getLabel();
         if (label != null) {
-            paint.setTypeface(KeyboardTypeface.resolve(label, key.selectTypeface(params)));
+            Typeface labelTypeface = key.selectTypeface(params);
+            // Keyhaven themes can make letters bold
+            if (mColors instanceof KeyhavenColors && ((KeyhavenColors) mColors).getTheme().getBoldLetters())
+                labelTypeface = Typeface.create(labelTypeface, Typeface.BOLD);
+            paint.setTypeface(KeyboardTypeface.resolve(label, labelTypeface));
             paint.setTextSize(key.selectTextSize(params) * mFontSizeMultiplier);
             final float labelCharHeight = TypefaceUtils.getReferenceCharHeight(paint);
             final float labelCharWidth = TypefaceUtils.getReferenceCharWidth(paint);
 
             // Vertical label text alignment.
             labelBaseline = centerY + labelCharHeight / 2.0f;
+            // Keyhaven themes draw thicker key shapes: give corner hints room by nudging letters down a little
+            if (mColors instanceof KeyhavenColors && mShowsHints && key.getHintLabel() != null && !key.hasHintLabel())
+                labelBaseline += labelCharHeight * 0.12f;
 
             // Horizontal label text alignment
             if (key.isAlignLabelOffCenter() && mShowsHints) {
@@ -490,16 +498,20 @@ public class KeyboardView extends View {
                 paint.setTextAlign(Align.CENTER);
             } else { // key.hasHintLetter()
                 // The hint letter is placed at top-right corner of the key. Used mainly on phone.
+                // Keyhaven themes: keep the hint inside the drawn key shape (outline, glow, rounded corner)
+                final float themeInset = mColors instanceof KeyhavenColors
+                        ? ((KeyhavenColors) mColors).hintInset(key.getHeight()) : 0f;
+                if (themeInset > 0) paint.setTextSize(paint.getTextSize() * 0.85f);
                 final float hintDigitWidth = TypefaceUtils.getReferenceDigitWidth(paint);
                 final float hintLabelWidth = TypefaceUtils.getStringWidth(hintLabel, paint);
-                hintBaseline = -paint.ascent();
-                hintX = isFunctionalKeyAndRoundedStyle
-                        ? keyWidth - hintBaseline
-                        : keyWidth - mKeyHintLetterPadding - Math.max(hintDigitWidth, hintLabelWidth) / 2.0f;
+                hintBaseline = -paint.ascent() + themeInset;
+                hintX = (isFunctionalKeyAndRoundedStyle
+                        ? keyWidth + themeInset - hintBaseline
+                        : keyWidth - mKeyHintLetterPadding - Math.max(hintDigitWidth, hintLabelWidth) / 2.0f) - themeInset;
                 paint.setTextAlign(Align.CENTER);
             }
             final float adjustmentY = isFunctionalKeyAndRoundedStyle
-                    ? hintBaseline * 0.5f
+                    ? (hintBaseline) * 0.5f
                     : params.mHintLabelVerticalAdjustment * labelCharHeight;
             canvas.drawText(hintLabel, 0, hintLabel.length(), hintX, hintBaseline + adjustmentY, paint);
         } else if (hintIcon != null) {

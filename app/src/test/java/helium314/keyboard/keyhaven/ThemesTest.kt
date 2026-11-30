@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package helium314.keyboard.keyhaven
+
+import android.graphics.drawable.GradientDrawable
+import helium314.keyboard.keyhaven.themes.KeyhavenTheme
+import helium314.keyboard.keyhaven.themes.KeyhavenThemes
+import helium314.keyboard.keyhaven.themes.ThemeImage
+import kotlinx.serialization.json.Json
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class ThemesTest {
+    @Test
+    fun builtInThemesHaveUniqueIds() {
+        val ids = KeyhavenThemes.BUILT_IN.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        assertTrue(ids.size >= 20)
+    }
+
+    @Test
+    fun themeSurvivesSavingAsJson() {
+        val t = KeyhavenTheme("x", "Mine", KeyhavenTheme.BG_GRADIENT, 0xFF112233.toInt(), 0xFF445566.toInt(), 45,
+            key = 0x33FFFFFF, keyAlpha = 200, accent = 0xFFFF0000.toInt(), text = -1, radiusDp = 20f,
+            keyStyle = KeyhavenTheme.STYLE_GLOW, lineColor = 0xFF00FFFF.toInt())
+        val json = Json.encodeToString(KeyhavenTheme.serializer(), t)
+        assertEquals(t, Json.decodeFromString(KeyhavenTheme.serializer(), json))
+    }
+
+    @Test
+    fun transparencyMultipliesExistingAlpha() {
+        assertEquals(0xFF123456.toInt(), KeyhavenThemes.withAlpha(0xFF123456.toInt(), 255))
+        assertEquals(0x00123456, KeyhavenThemes.withAlpha(0xFF123456.toInt(), 0))
+        assertEquals(0x33123456, KeyhavenThemes.withAlpha(0x66123456, 128))
+    }
+
+    @Test
+    fun gradientDirections() {
+        assertEquals(GradientDrawable.Orientation.TOP_BOTTOM, KeyhavenThemes.orientation(270))
+        assertEquals(GradientDrawable.Orientation.LEFT_RIGHT, KeyhavenThemes.orientation(360))
+        assertEquals(GradientDrawable.Orientation.BL_TR, KeyhavenThemes.orientation(45))
+    }
+
+    @Test
+    fun pictureCropKeepsKeyboardShape() {
+        // tall picture: full width, cut by position
+        val (l, t, r, b) = ThemeImage.cropBounds(1200, 1600, 0f).toList()
+        assertEquals(0, t)
+        assertEquals(1200, r - l)
+        assertEquals(Math.round(1200 / ThemeImage.ASPECT), b - t)
+        assertEquals(1600, ThemeImage.cropBounds(1200, 1600, 1f)[3])
+        // wide picture: full height, centered
+        val (wl, wt, wr, wb) = ThemeImage.cropBounds(3000, 1000, 0.5f).toList()
+        assertEquals(1000, wb - wt)
+        assertEquals(Math.round(1000 * ThemeImage.ASPECT), wr - wl)
+        assertEquals((3000 - (wr - wl)) / 2, wl)
+    }
+}

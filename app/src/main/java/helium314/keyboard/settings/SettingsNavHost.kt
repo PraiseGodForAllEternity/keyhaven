@@ -71,7 +71,7 @@ fun SettingsNavHost(
         composable(SettingsDestination.Settings) { // Keyhaven: friendly home screen
             HomeScreen(
                 onClickBack = ::goBack,
-                onClickLook = { navController.navigate(SettingsDestination.Appearance) },
+                onClickLook = { navController.navigate(SettingsDestination.Themes) },
                 onClickTyping = { navController.navigate(SettingsDestination.TextCorrection) },
                 onClickTypingTest = { navController.navigate(SettingsDestination.TypingTest) },
                 onClickToolbar = { navController.navigate(SettingsDestination.Toolbar) },
@@ -80,6 +80,16 @@ fun SettingsNavHost(
                 onClickCode = { navController.navigate(SettingsDestination.CodeMode) },
                 onClickAllSettings = { navController.navigate(SettingsDestination.AllSettings) },
             )
+        }
+        composable(SettingsDestination.Themes) { // Keyhaven
+            helium314.keyboard.keyhaven.themes.ThemesScreen(
+                onClickBack = ::goBack,
+                onEdit = { navController.navigate(SettingsDestination.ThemeEditor + it) },
+                onMoreOptions = { navController.navigate(SettingsDestination.Appearance) },
+            )
+        }
+        composable(SettingsDestination.ThemeEditor + "{arg}") { // Keyhaven
+            helium314.keyboard.keyhaven.themes.ThemeEditorScreen(it.arguments?.getString("arg") ?: "new", onClickBack = ::goBack)
         }
         composable(SettingsDestination.CodeMode) { // Keyhaven
             helium314.keyboard.keyhaven.code.CodeModeScreen(onClickBack = ::goBack)
@@ -193,6 +203,8 @@ object SettingsDestination {
     const val TypingTest = "typing_test" // Keyhaven
     const val Privacy = "privacy" // Keyhaven
     const val CodeMode = "code_mode" // Keyhaven
+    const val Themes = "themes" // Keyhaven
+    const val ThemeEditor = "theme_editor/" // Keyhaven, + EDIT_NEW / copy_<id> / theme id
     const val AllSettings = "all_settings" // Keyhaven: HeliBoard's main menu, now behind "All settings"
     val navTarget = MutableStateFlow(Settings)
 
