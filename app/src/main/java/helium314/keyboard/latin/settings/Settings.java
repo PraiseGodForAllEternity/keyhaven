@@ -278,6 +278,8 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
         } finally {
             mSettingsValuesLock.unlock();
         }
+        // Keyhaven: sound on/off, volume and sound packs apply right away, not only in the next text field
+        helium314.keyboard.latin.AudioAndHapticFeedbackManager.getInstance().onSettingsChanged(mSettingsValues);
         if (PREF_ADDITIONAL_SUBTYPES.equals(key)) {
             SubtypeSettings.INSTANCE.reloadEnabledSubtypes(mContext);
         }

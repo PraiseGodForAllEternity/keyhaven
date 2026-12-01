@@ -75,6 +75,18 @@ data class KeyhavenTheme(
 }
 
 object KeyhavenThemes {
+    /**
+     * The theme being edited, shown on the real keyboard while the editor is open (with its key effect and
+     * sound), so changes can be tried by typing before saving. Null when not editing.
+     */
+    @Volatile var livePreview: KeyhavenTheme? = null
+        set(value) { field = value; liveVersion++ }
+    /** changes whenever [livePreview] does, so the keyboard can tell its look is out of date */
+    @Volatile var liveVersion = 0
+        private set
+    /** the edited picture for [livePreview], before it is saved */
+    @Volatile var livePreviewImage: android.graphics.Bitmap? = null
+
     /** prefix for Keyhaven theme names in the theme color settings, so they work with day/night like other themes */
     const val PREFIX = "kh_"
     private const val PREF_USER_THEMES = "keyhaven_user_themes"
@@ -213,6 +225,25 @@ object KeyhavenThemes {
         KeyhavenTheme("lava", "Lava Lamp", KeyhavenTheme.BG_GRADIENT, c("#3a0ca3"), c("#f72585"), 45,
             key = w(0x26), accent = c("#ffbe0b"), text = c("#ffffff"), radiusDp = 16f, effect = "pop",
             animation = "flow"),
+        KeyhavenTheme("sakura", "Sakura", KeyhavenTheme.BG_GRADIENT, c("#ffe4ec"), c("#fff5f8"), 270,
+            key = w(0x99), accent = c("#f48fb1"), text = c("#5d2a3a"), radiusDp = 14f, effect = "hearts", sound = "crystal",
+            animation = "sakura"),
+        KeyhavenTheme("northern_lights", "Northern Lights", KeyhavenTheme.BG_GRADIENT, c("#01080f"), c("#0b2a3a"), 270,
+            key = w(0x14), accent = c("#4ade80"), text = c("#e6fffa"), radiusDp = 10f,
+            keyStyle = KeyhavenTheme.STYLE_OUTLINE, lineColor = w(0x28), effect = "rainbow", animation = "aurora"),
+        KeyhavenTheme("digital_rain", "Digital Rain", KeyhavenTheme.BG_SOLID, c("#000000"),
+            key = c("#001a00"), keyAlpha = 0xB3, accent = c("#00ff41"), text = c("#00ff41"), radiusDp = 4f,
+            keyStyle = KeyhavenTheme.STYLE_GLOW, lineColor = c("#00ff41"), boldLetters = true, effect = "zap", sound = "clicky",
+            animation = "matrix"),
+        KeyhavenTheme("campfire", "Campfire", KeyhavenTheme.BG_GRADIENT, c("#120805"), c("#3a1206"), 270,
+            key = b(0x55), accent = c("#ff8c1a"), text = c("#ffe8cc"), radiusDp = 10f, effect = "fire", sound = "wood",
+            animation = "embers"),
+        KeyhavenTheme("love", "Love Letters", KeyhavenTheme.BG_GRADIENT, c("#ff9a9e"), c("#fecfef"), 270,
+            key = w(0x80), accent = c("#e11d48"), text = c("#4c0519"), radiusDp = 18f, effect = "hearts", sound = "bubble",
+            animation = "hearts"),
+        KeyhavenTheme("ocean_waves", "Ocean Waves", KeyhavenTheme.BG_GRADIENT, c("#0f2027"), c("#2c5364"), 270,
+            key = w(0x1f), accent = c("#4fd1c5"), text = c("#e6fffa"), radiusDp = 14f, effect = "bubbles",
+            sound = "drop", animation = "waves"),
     ) }
 
     /** gallery groups: a title and the theme ids in it */
@@ -224,11 +255,14 @@ object KeyhavenThemes {
         R.string.themes_cat_developer to listOf("catppuccin_mocha", "catppuccin_latte", "dracula", "nord", "gruvbox", "tokyo_night", "solarized"),
         R.string.themes_cat_keycaps to listOf("rose", "botanical", "laser", "miami", "dolch"),
         R.string.themes_cat_seasonal to listOf("winter", "spooky", "spring", "summer"),
-        R.string.themes_cat_animated to listOf("snowfall", "starry", "rainy", "bubbles", "fireflies", "lava"),
+        R.string.themes_cat_animated to listOf("snowfall", "starry", "rainy", "bubbles", "fireflies", "lava",
+            "sakura", "northern_lights", "digital_rain", "campfire", "love", "ocean_waves"),
     )
 
     fun userThemes(prefs: SharedPreferences): List<KeyhavenTheme> =
         prefs.getString(PREF_USER_THEMES, null)?.let { runCatching { json.decodeFromString(listSerializer, it) }.getOrNull() }
+            // picture names are plain file names in the themes folder; never follow a path elsewhere (e.g. from a restored backup)
+            ?.map { t -> t.imageFile?.let { name -> t.copy(imageFile = File(name).name.takeIf { n -> n.isNotEmpty() && n != ".." }) } ?: t }
             ?: emptyList()
 
     fun saveUserTheme(prefs: SharedPreferences, theme: KeyhavenTheme) {
@@ -289,7 +323,8 @@ object KeyhavenThemes {
 
     fun backgroundDrawable(context: Context, theme: KeyhavenTheme): Drawable? = when (theme.bgType) {
         KeyhavenTheme.BG_GRADIENT -> GradientDrawable(orientation(theme.gradientAngle), intArrayOf(theme.bg, theme.bg2))
-        KeyhavenTheme.BG_IMAGE -> theme.imageFile?.let { name ->
+        KeyhavenTheme.BG_IMAGE -> livePreviewImage?.takeIf { theme === livePreview }?.let { BitmapDrawable(context.resources, it) }
+            ?: theme.imageFile?.let { name ->
             BitmapFactory.decodeFile(File(ThemeImage.dir(context), name).path)?.let { BitmapDrawable(context.resources, it) }
         }
         else -> null

@@ -88,6 +88,16 @@ fun FeelScreen(onClickBack: () -> Unit) {
             KeyhavenSectionLabel(stringResource(R.string.feel_sound))
             Text(stringResource(R.string.feel_sound_detail), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp))
+            // tell why nothing can be heard, instead of leaving people to guess
+            var muted by remember { mutableStateOf(SoundPacks.mutedReason(ctx)) }
+            androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { muted = SoundPacks.mutedReason(ctx); onPauseOrDispose { } }
+            androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1500); muted = SoundPacks.mutedReason(ctx) } }
+            muted?.let {
+                KeyhavenCard(containerColor = MaterialTheme.colorScheme.primaryContainer) {
+                    Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
+                }
+            }
             KeyhavenCard {
                 Choice(stringResource(R.string.sound_system), null, sound == SoundPacks.SYSTEM) {
                     sound = SoundPacks.SYSTEM

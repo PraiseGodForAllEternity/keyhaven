@@ -28,9 +28,21 @@ object SoundPacks {
         Pack("soft", R.string.sound_soft, R.raw.kh_soft_key, R.raw.kh_soft_space, R.raw.kh_soft_del, R.raw.kh_soft_enter),
         Pack("bubble", R.string.sound_bubble, R.raw.kh_bub_key, R.raw.kh_bub_space, R.raw.kh_bub_del, R.raw.kh_bub_enter),
         Pack("retro", R.string.sound_retro, R.raw.kh_retro_key, R.raw.kh_retro_space, R.raw.kh_retro_del, R.raw.kh_retro_enter),
+        Pack("thock", R.string.sound_thock, R.raw.kh_thock_key, R.raw.kh_thock_space, R.raw.kh_thock_del, R.raw.kh_thock_enter),
+        Pack("clicky", R.string.sound_clicky, R.raw.kh_clicky_key, R.raw.kh_clicky_space, R.raw.kh_clicky_del, R.raw.kh_clicky_enter),
+        Pack("wood", R.string.sound_wood, R.raw.kh_wood_key, R.raw.kh_wood_space, R.raw.kh_wood_del, R.raw.kh_wood_enter),
+        Pack("crystal", R.string.sound_crystal, R.raw.kh_crystal_key, R.raw.kh_crystal_space, R.raw.kh_crystal_del, R.raw.kh_crystal_enter),
+        Pack("drop", R.string.sound_drop, R.raw.kh_drop_key, R.raw.kh_drop_space, R.raw.kh_drop_del, R.raw.kh_drop_enter),
     )
 
     fun selected(prefs: SharedPreferences): String = prefs.getString(PREF, SYSTEM) ?: SYSTEM
+
+    /** the pack in use: the edited theme's while trying it in the theme editor, else the chosen one */
+    fun active(prefs: SharedPreferences): String =
+        helium314.keyboard.keyhaven.themes.KeyhavenThemes.livePreview?.sound ?: selected(prefs)
+
+    /** true while trying a theme that has its own sound, which plays even if key sounds are off */
+    fun previewingSound() = helium314.keyboard.keyhaven.themes.KeyhavenThemes.livePreview?.sound.let { it != null && it != SYSTEM }
 
     /** Chooses a pack; any pack other than "system" also switches key press sound on. */
     fun select(context: Context, id: String) {
@@ -52,17 +64,30 @@ object SoundPacks {
         if (packId == loadedPack && pool != null) return true
         val pack = PACKS.firstOrNull { it.id == packId } ?: run { release(); return false }
         release()
-        val p = SoundPool.Builder()
-            .setMaxStreams(6)
-            .setAudioAttributes(AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build())
-            .build()
+        val p = newPool(6)
         ids = intArrayOf(pack.key, pack.space, pack.delete, pack.enter).map { p.load(context, it, 1) }.toIntArray()
         pool = p
         loadedPack = packId
         return true
+    }
+
+    /** key sounds play like the system's own key clicks: on the system volume, and not when the phone is on vibrate or silent */
+    private fun newPool(streams: Int) = SoundPool.Builder()
+        .setMaxStreams(streams)
+        .setAudioAttributes(AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build())
+        .build()
+
+    /** Why key sounds can't be heard right now (a string resource), or null if they can. */
+    fun mutedReason(context: Context): Int? {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return null
+        return when {
+            am.ringerMode != android.media.AudioManager.RINGER_MODE_NORMAL -> R.string.sound_muted_ringer
+            am.getStreamVolume(android.media.AudioManager.STREAM_SYSTEM) == 0 -> R.string.sound_muted_volume
+            else -> null
+        }
     }
 
     @Synchronized
@@ -92,7 +117,8 @@ object SoundPacks {
     /** Plays a short sample of a pack once, for choosing it in settings. */
     fun preview(context: Context, packId: String) {
         val pack = PACKS.firstOrNull { it.id == packId } ?: return
-        val p = SoundPool.Builder().setMaxStreams(4).build()
+        // same sound channel as typing, so the sample is exactly as loud as the keys will be
+        val p = newPool(4)
         val samples = listOf(pack.key, pack.key, pack.space, pack.enter)
         var loaded = 0
         val loadedIds = samples.map { p.load(context, it, 1) }

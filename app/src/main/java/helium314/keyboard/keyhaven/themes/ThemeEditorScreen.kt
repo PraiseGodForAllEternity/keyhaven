@@ -40,7 +40,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import helium314.keyboard.keyboard.KeyboardSwitcher
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,7 +75,7 @@ private val DIRECTIONS = listOf(270 to "↓", 315 to "↘", 0 to "→", 45 to "�
  * darkening), key color and transparency, corner roundness, key style (filled, outline, glow), text and accent.
  * [editArg] is [EDIT_NEW], [EDIT_COPY_PREFIX] + a built-in theme id, or a user theme id.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
     val ctx = LocalContext.current
@@ -138,9 +141,43 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
             },
             actions = { TextButton(onClick = ::save) { Text(stringResource(R.string.theme_save)) } },
         )
-        // live preview stays on top while scrolling the controls
-        ThemePreview(theme, preview, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
-            .aspectRatio(ThemeImage.ASPECT).clip(RoundedCornerShape(18.dp)), animate = true)
+        // live preview stays on top while scrolling the controls; while typing, the real keyboard is the preview
+        if (!WindowInsets.isImeVisible)
+            ThemePreview(theme, preview, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
+                .aspectRatio(ThemeImage.ASPECT).clip(RoundedCornerShape(18.dp)), animate = true)
+
+        // try it: while the editor is open, the real keyboard wears the edited theme, with its effect and sound
+        var tryText by remember { mutableStateOf("") }
+        OutlinedTextField(
+            value = tryText, onValueChange = { tryText = it },
+            placeholder = { Text(stringResource(R.string.theme_try_keyboard)) }, singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+        // only while this screen is on screen: leaving with Home or switching apps puts the real theme back,
+        // so other apps never get the unsaved one
+        val current by androidx.compose.runtime.rememberUpdatedState(theme to preview)
+        var onScreen by remember { mutableStateOf(false) }
+        fun showLive() {
+            val (t, p) = current
+            KeyhavenThemes.livePreviewImage = if (t.bgType == KeyhavenTheme.BG_IMAGE) p else null
+            KeyhavenThemes.livePreview = t
+            KeyboardSwitcher.getInstance().reloadThemeInPlace()
+        }
+        androidx.lifecycle.compose.LifecycleStartEffect(Unit) {
+            onScreen = true
+            showLive()
+            onStopOrDispose {
+                onScreen = false
+                KeyhavenThemes.livePreview = null
+                KeyhavenThemes.livePreviewImage = null
+                KeyboardSwitcher.getInstance().reloadThemeInPlace()
+            }
+        }
+        LaunchedEffect(theme, preview) {
+            kotlinx.coroutines.delay(250) // wait for the color picker or slider to settle
+            if (onScreen) showLive()
+        }
 
         Column(Modifier.verticalScroll(rememberScrollState())) {
             OutlinedTextField(theme.name, { theme = theme.copy(name = it.take(40)) },

@@ -50,7 +50,19 @@ class ThemesTest {
     fun animatedThemesUseKnownAnimations() {
         val kinds = ThemeAnimation.KINDS.map { it.first }
         KeyhavenThemes.BUILT_IN.mapNotNull { it.animation }.forEach { assertTrue(it in kinds, it) }
-        assertEquals(6, KeyhavenThemes.BUILT_IN.count { KeyhavenThemes.isAnimated(it) })
+        // every moving background has a ready-made theme
+        val used = KeyhavenThemes.BUILT_IN.mapNotNull { it.animation }.toSet()
+        kinds.filter { it != ThemeAnimation.NONE }.forEach { assertTrue(it in used, "no theme uses $it") }
+    }
+
+    @Test
+    fun themesUseKnownEffectsAndSounds() {
+        val effects = helium314.keyboard.keyhaven.feel.KeyEffects.STYLES.map { it.id }
+        val sounds = helium314.keyboard.keyhaven.feel.SoundPacks.PACKS.map { it.id }
+        KeyhavenThemes.BUILT_IN.forEach { t ->
+            t.effect?.let { assertTrue(it in effects, "${t.id}: unknown effect $it") }
+            t.sound?.let { assertTrue(it in sounds, "${t.id}: unknown sound $it") }
+        }
     }
 
     @Test

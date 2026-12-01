@@ -312,7 +312,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         mTimerHandler.cancelLongPressTimers();
         super.setKeyboard(keyboard);
         // Keyhaven: key press effect style and color (theme accent, or the outline color of outlined themes)
-        mKeyEffectStyle = KeyEffects.Companion.selected(KtxKt.prefs(getContext()));
+        mKeyEffectStyle = KeyEffects.Companion.active(KtxKt.prefs(getContext()));
         final Colors effectColors = Settings.getValues().mColors;
         mKeyEffects.setColor(effectColors instanceof KeyhavenColors
                 ? ((KeyhavenColors) effectColors).getTheme().getOutline()

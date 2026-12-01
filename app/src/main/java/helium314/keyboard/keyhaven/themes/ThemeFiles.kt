@@ -26,6 +26,8 @@ object ThemeFiles {
     private const val FORMAT = "keyhaven-theme"
     private const val MAX_FILE_BYTES = 12 * 1024 * 1024
     private const val MAX_IMAGE_SIDE = 4096
+    /** imported pictures are kept at about this size, like pictures picked in the editor */
+    private const val KEEP_IMAGE_SIDE = 1600
 
     @Serializable
     private data class ThemeFile(val format: String, val version: Int, val theme: KeyhavenTheme, val image: String? = null)
@@ -82,8 +84,11 @@ object ThemeFiles {
             val raw = file.image?.let { Base64.decode(it, Base64.DEFAULT) }
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             raw?.let { BitmapFactory.decodeByteArray(it, 0, it.size, bounds) }
+            // shrink big pictures: the keyboard keeps the picture in memory while it's showing
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= KEEP_IMAGE_SIDE) sample *= 2
             val bitmap = if (raw != null && bounds.outWidth in 1..MAX_IMAGE_SIDE && bounds.outHeight in 1..MAX_IMAGE_SIDE)
-                BitmapFactory.decodeByteArray(raw, 0, raw.size) else null
+                BitmapFactory.decodeByteArray(raw, 0, raw.size, BitmapFactory.Options().apply { inSampleSize = sample }) else null
             theme = if (bitmap != null) theme.copy(imageFile = ThemeImage.save(context, bitmap, theme.id))
                 else theme.copy(bgType = KeyhavenTheme.BG_SOLID, imageFile = null)
         }

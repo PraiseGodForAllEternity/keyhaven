@@ -79,7 +79,7 @@ public final class AudioAndHapticFeedbackManager {
     }
 
     private boolean reevaluateIfSoundIsOn() {
-        if (mSettingsValues == null || !mSettingsValues.mSoundOn || mAudioManager == null || mDoNotDisturb) {
+        if (mSettingsValues == null || !(mSettingsValues.mSoundOn || SoundPacks.INSTANCE.previewingSound()) || mAudioManager == null || mDoNotDisturb) {
             return false;
         }
         return mAudioManager.getRingerMode() == AudioManager.RINGER_MODE_NORMAL;
@@ -135,13 +135,13 @@ public final class AudioAndHapticFeedbackManager {
         mSoundOn = reevaluateIfSoundIsOn();
         // Keyhaven: load the chosen sound pack (only while key sounds are on)
         mSoundPackLoaded = mContext != null && mSoundOn
-                && SoundPacks.INSTANCE.prepare(mContext, SoundPacks.INSTANCE.selected(KtxKt.prefs(mContext)));
+                && SoundPacks.INSTANCE.prepare(mContext, SoundPacks.INSTANCE.active(KtxKt.prefs(mContext)));
     }
 
     public void onRingerModeChanged(boolean doNotDisturb) {
         mDoNotDisturb = doNotDisturb;
         mSoundOn = reevaluateIfSoundIsOn();
         mSoundPackLoaded = mContext != null && mSoundOn && mSettingsValues != null
-                && SoundPacks.INSTANCE.prepare(mContext, SoundPacks.INSTANCE.selected(KtxKt.prefs(mContext)));
+                && SoundPacks.INSTANCE.prepare(mContext, SoundPacks.INSTANCE.active(KtxKt.prefs(mContext)));
     }
 }

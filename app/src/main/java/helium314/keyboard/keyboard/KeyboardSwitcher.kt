@@ -158,6 +158,13 @@ class KeyboardSwitcher private constructor() {
         themeNeedsReload = true
     }
 
+    /** Keyhaven: rebuild the keyboard with the current theme right now if it's showing, without hiding it
+     *  (for trying a theme while editing it); otherwise it's rebuilt the next time it's shown */
+    fun reloadThemeInPlace() {
+        themeNeedsReload = true
+        if (inputView != null && latinIME.isInputViewShown) latinIME.reloadKeyboardInPlace()
+    }
+
     fun setThemeNeedsReload() {
         themeNeedsReload = true
         if (inputView == null || !latinIME.isInputViewShown) return  // will be reloaded right before showing IME
@@ -190,6 +197,7 @@ class KeyboardSwitcher private constructor() {
     private var currentOrientation = 0
     private var currentDpi = 0
     private var themeNeedsReload = false
+    private var liveVersion = 0
     private fun updateKeyboardThemeAndContextThemeWrapper(context: Context, theme: KeyboardTheme): Boolean {
         val res = context.resources
         val conf = res.configuration
@@ -201,8 +209,10 @@ class KeyboardSwitcher private constructor() {
             || inputView == null
             || (themeContext.resources != res)
             || Settings.getValues().mColors.haveColorsChanged(context)
+            || liveVersion != helium314.keyboard.keyhaven.themes.KeyhavenThemes.liveVersion // Keyhaven: theme editor preview started or ended
         ) {
             themeNeedsReload = false
+            liveVersion = helium314.keyboard.keyhaven.themes.KeyhavenThemes.liveVersion
             keyboardTheme = theme
             themeContext = ContextThemeWrapper(context, theme.mStyleId)
             currentUiMode = conf.uiMode

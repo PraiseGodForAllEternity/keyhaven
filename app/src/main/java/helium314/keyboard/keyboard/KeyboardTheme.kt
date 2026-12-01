@@ -134,6 +134,10 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         @JvmStatic
         fun getColorsForCurrentTheme(context: Context): Colors {
             val prefs = context.prefs()
+            // Keyhaven: the theme being edited, while trying it on the keyboard
+            helium314.keyboard.keyhaven.themes.KeyhavenThemes.livePreview?.let {
+                return KeyhavenThemes.colors(context, it, prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)!!)
+            }
             val isNight = SettingsActivity.forceNight
                 ?: (ResourceUtils.isNight(context.resources) && prefs.getBoolean(Settings.PREF_THEME_DAY_NIGHT, Defaults.PREF_THEME_DAY_NIGHT))
             // Keyhaven: a theme chosen for the app being typed in wins over the day/night theme
