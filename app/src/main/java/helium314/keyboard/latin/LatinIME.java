@@ -1439,9 +1439,14 @@ public class LatinIME extends InputMethodService implements
     /** Keyhaven: reload settings and the keyboard in place (like a language switch), without hiding the
      *  keyboard. Hiding and re-showing (setThemeNeedsReload) can make the app drop the keyboard. */
     public void reloadKeyboardInPlace() {
-        loadKeyboard();
-        // Code mode hides or shows the suggestion strip: add or remove it to match
+        mHandler.postReopenDictionaries();
+        loadSettings();
+        // Code mode hides or shows the suggestion strip: attach or detach it first, because loading the
+        // keyboard below decides from that whether the strip area is shown (else it stays hidden after Code mode)
         mKeyboardSwitcher.updateKeyboardTheme(mDisplayContext);
+        if (mKeyboardSwitcher.getMainKeyboardView() != null)
+            mKeyboardSwitcher.reloadMainKeyboard();
+        if (hasSuggestionStripView()) setNeutralSuggestionStrip();
     }
 
     private void loadKeyboard() {

@@ -216,7 +216,11 @@ object ToolsPanel {
     private fun tile(context: Context, key: ToolbarKey, height: Int, onCode: (Int) -> Unit): View {
         val colors = Settings.getValues().mColors
         val active = isActive(key, context)
-        val fg = if (active) colors.get(ColorType.ACTION_KEY_ICON) else colors.get(ColorType.KEY_TEXT)
+        // on the accent-colored active tile, use black or white, whichever reads better (some themes' icon color matches the accent)
+        val fg = if (active) {
+            if (androidx.core.graphics.ColorUtils.calculateLuminance(colors.get(ColorType.ACTION_KEY_BACKGROUND)) > 0.4)
+                android.graphics.Color.BLACK else android.graphics.Color.WHITE
+        } else colors.get(ColorType.KEY_TEXT)
         val density = context.resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
         val label = key.name.lowercase().getStringResourceOrName("", context)
