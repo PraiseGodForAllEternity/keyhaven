@@ -226,7 +226,7 @@
     <string name="theme_undo">Undo</string>
     <string name="theme_compare">Hold to see the original</string>
     <string name="theme_original">Original</string>
-    <string name="theme_tap_preview">Tap the preview to see the key effect</string>
+    <string name="theme_tap_preview">Type on the preview to see and hear your theme</string>
     <string name="theme_shuffle">Shuffle</string>
     <string name="theme_shuffle_detail">Random colors and key style. Keep tapping until you like one; undo goes back.</string>
     <string name="theme_match">Match one color</string>

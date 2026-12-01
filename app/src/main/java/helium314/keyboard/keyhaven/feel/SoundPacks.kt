@@ -59,6 +59,44 @@ object SoundPacks {
         }
     }
 
+    // sounds for the typeable theme preview in settings (separate from the keyboard's own)
+    private var tapPool: SoundPool? = null
+    private var tapPack: String? = null
+    private var tapIds = IntArray(4)
+    private var tapMelodic = false
+
+    /** Plays one key sound of [packId] for [code], for typing on a theme preview. */
+    @Synchronized
+    fun tapPreview(context: Context, packId: String, code: Int) {
+        if (code == 0) return
+        if (packId == SYSTEM) {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return
+            am.playSoundEffect(when (slot(code)) {
+                1 -> android.media.AudioManager.FX_KEYPRESS_SPACEBAR
+                2 -> android.media.AudioManager.FX_KEYPRESS_DELETE
+                3 -> android.media.AudioManager.FX_KEYPRESS_RETURN
+                else -> android.media.AudioManager.FX_KEYPRESS_STANDARD
+            }, 0.7f)
+            return
+        }
+        val pack = PACKS.firstOrNull { it.id == packId } ?: return
+        if (tapPack != packId || tapPool == null) {
+            tapPool?.release()
+            val p = newPool(4)
+            tapIds = intArrayOf(pack.key, pack.space, pack.delete, pack.enter).map { p.load(context, it, 1) }.toIntArray()
+            tapPool = p
+            tapPack = packId
+            tapMelodic = pack.melodic
+            // the first tap plays once its sound has loaded
+            p.setOnLoadCompleteListener { pool, id, _ -> if (id == tapIds[slot(code)]) pool.play(id, 0.8f, 0.8f, 1, 0, rateFor(code, tapMelodic)) }
+            return
+        }
+        tapPool?.play(tapIds[slot(code)], 0.8f, 0.8f, 1, 0, rateFor(code, tapMelodic))
+    }
+
+    private fun rateFor(code: Int, melodic: Boolean) =
+        if (melodic && slot(code) == 0) PENTATONIC[((code % PENTATONIC.size) + PENTATONIC.size) % PENTATONIC.size] else 1f
+
     /** Key sounds on or off from the keyboard's own button; says which with a short message. */
     fun toggleSound(context: Context) {
         val prefs = context.prefs()

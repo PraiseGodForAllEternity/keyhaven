@@ -194,16 +194,33 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
             },
         )
         // live preview stays on top while scrolling the controls; while typing, the real keyboard is the preview
+        // the preview can be typed on: keys press, with the theme's effect, sound and font; letters show below it
+        var previewText by remember { mutableStateOf("") }
         if (!WindowInsets.isImeVisible) Box {
             ThemePreview(if (comparing) original else theme, preview, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
-                .aspectRatio(ThemeImage.ASPECT).clip(RoundedCornerShape(18.dp)), animate = true)
+                .aspectRatio(ThemeImage.ASPECT).clip(RoundedCornerShape(18.dp)), animate = true) { typed ->
+                previewText = when (typed) {
+                    PREVIEW_DELETE -> previewText.dropLast(1)
+                    PREVIEW_ENTER -> ""
+                    else -> (previewText + typed).takeLast(40)
+                }
+            }
             if (comparing) Text(stringResource(R.string.theme_original), style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.padding(start = 26.dp, top = 14.dp)
                     .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp))
         }
-        if (!WindowInsets.isImeVisible) Text(stringResource(R.string.theme_tap_preview), style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterHorizontally))
+        if (!WindowInsets.isImeVisible) {
+            val font = remember(theme.font) {
+                helium314.keyboard.keyhaven.feel.KeyFonts.typeface(ctx, theme.font ?: helium314.keyboard.keyhaven.feel.KeyFonts.selected(prefs))
+                    ?.let { androidx.compose.ui.text.font.FontFamily(it) }
+            }
+            if (previewText.isEmpty()) Text(stringResource(R.string.theme_tap_preview), style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterHorizontally))
+            // what was typed on the preview, in the theme's font
+            else Text(previewText + "|", style = MaterialTheme.typography.bodyLarge, fontFamily = font, maxLines = 1,
+                color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.align(Alignment.CenterHorizontally))
+        }
 
         // try it: while the editor is open, the real keyboard wears the edited theme, with its effect and sound
         var tryText by remember { mutableStateOf("") }
