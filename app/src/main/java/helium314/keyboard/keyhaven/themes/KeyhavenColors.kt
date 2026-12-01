@@ -46,15 +46,19 @@ class KeyhavenColors(val theme: KeyhavenTheme, private val base: Colors, private
      * key shape: past the glow, outline and border, and clear of the rounded corner. 0 if nothing needs to move.
      */
     fun hintInset(keyHeight: Int): Float {
-        val glow = if (glows) 3f * density else 0f
+        val glow = if (glows) 3f * theme.glowStrength * density else 0f
         val border = theme.border ?: KeyhavenTheme.BORDER_SOLID
+        val w = theme.borderWidth * density
         val line = when {
-            border == KeyhavenTheme.BORDER_THICK -> 3f * density
-            border == KeyhavenTheme.BORDER_DOUBLE -> 4.5f * density
-            border == KeyhavenTheme.BORDER_PIXEL -> 3f * density
+            border == KeyhavenTheme.BORDER_NONE -> 0f
+            border == KeyhavenTheme.BORDER_THICK -> 2 * w
+            border == KeyhavenTheme.BORDER_DOUBLE -> w + 3f * density
+            border == KeyhavenTheme.BORDER_PIXEL -> w + 1.5f * density
             theme.keyStyle == KeyhavenTheme.STYLE_FILLED && !KeyhavenTheme.borderNeedsLine(border) -> 0f
-            else -> 1.5f * density
+            else -> w
         }
+        // circle keys sit in the middle, so hints move in further
+        if (border == KeyhavenTheme.BORDER_CIRCLE) return line + keyHeight * 0.12f
         // the corner of a rounded key cuts in diagonally; small for normal corners, capped for pill keys
         val radius = min(theme.radiusDp * density, keyHeight / 2f)
         return glow * 0.6f + line + min(radius * 0.15f, 3f * density)
@@ -76,13 +80,14 @@ class KeyhavenColors(val theme: KeyhavenTheme, private val base: Colors, private
             }
             val pressed = if ((fill ushr 24) < 0x20) KeyhavenThemes.withAlpha(theme.outline, 0x55)
                 else brightenOrDarken(fill, isBrightColor(fill))
+            val width = theme.borderWidth * (if (border == KeyhavenTheme.BORDER_THICK) 2f else 1f)
             return KeyShapeDrawable(
                 fill = fill,
                 pressedFill = pressed,
-                lineColor = line,
-                lineWidth = if (line == 0) 0f else if (border == KeyhavenTheme.BORDER_THICK) 3f * density else 1.5f * density,
+                lineColor = if (border == KeyhavenTheme.BORDER_NONE) 0 else line,
+                lineWidth = if (line == 0 || border == KeyhavenTheme.BORDER_NONE) 0f else width * density,
                 radius = theme.radiusDp * density,
-                glow = if (glows && !action) 3f * density else 0f,
+                glow = if (glows && !action) 3f * theme.glowStrength * density else 0f,
                 rainbow = style == KeyhavenTheme.STYLE_RAINBOW && !action,
                 border = border,
                 density = density,
@@ -158,6 +163,42 @@ class KeyShapeDrawable(
             glowPaint.setShadowLayer(glow, 0f, 0f, c)
         }
         val face = if (pressed) pressedFill else fill
+
+        // circle keys: a round key in the middle of the key's space
+        if (border == KeyhavenTheme.BORDER_CIRCLE) {
+            val d = min(rect.width(), rect.height())
+            val cx = rect.centerX(); val cy = rect.centerY()
+            rect.set(cx - d / 2, cy - d / 2, cx + d / 2, cy + d / 2)
+            // wide keys (space, shift) become pills instead
+            if (bounds.width() > bounds.height() * 1.4f) rect.set(bounds.left + inset, cy - d / 2, bounds.right - inset, cy + d / 2)
+            val r = d / 2
+            if (glow > 0 && lineColor != 0) canvas.drawRoundRect(rect, r, r, glowPaint)
+            fillPaint.color = face
+            if ((face ushr 24) != 0) canvas.drawRoundRect(rect, r, r, fillPaint)
+            if (lineWidth > 0 && lineColor != 0) canvas.drawRoundRect(rect, r, r, linePaint)
+            return
+        }
+
+        // pudding: a solid key top over a see-through base that lets the light through
+        if (border == KeyhavenTheme.BORDER_PUDDING) {
+            val r = min(radius, min(rect.width(), rect.height()) / 2)
+            val baseColor = if (lineColor != 0) lineColor else edgeColor
+            extraPaint.style = Paint.Style.FILL
+            extraPaint.shader = null
+            extraPaint.color = KeyhavenThemes.withAlpha(baseColor or 0xFF000000.toInt(), if (pressed) 0x99 else 0x66)
+            canvas.drawRoundRect(rect, r, r, extraPaint)
+            // the solid top covers the upper part, leaving a glowing band at the bottom
+            inner.set(rect.left, rect.top, rect.right, rect.top + rect.height() * (if (pressed) 0.74f else 0.68f))
+            // the top is solid: see-through key colors are laid over a dark base so light letters stay readable
+            fillPaint.color = if ((face ushr 24) >= 0xE0) face
+                else ColorUtils.compositeColors(face, 0xFF15161C.toInt())
+            canvas.drawRoundRect(inner, r, r, fillPaint)
+            extraPaint.color = KeyhavenThemes.withAlpha(baseColor or 0xFF000000.toInt(), 0xCC)
+            extraPaint.style = Paint.Style.STROKE
+            extraPaint.strokeWidth = max(1f, lineWidth)
+            canvas.drawRoundRect(rect, r, r, extraPaint)
+            return
+        }
 
         // 3D keycap: a darker edge under the key; pressing pushes the key down onto it
         if (border == KeyhavenTheme.BORDER_KEYCAP) {

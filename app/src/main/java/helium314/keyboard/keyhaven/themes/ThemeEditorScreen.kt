@@ -244,10 +244,23 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
                 }
                 ColorRow(stringResource(R.string.theme_color_keys), theme.key) { colorDialog = "key" to theme.key }
                 ColorRow(stringResource(R.string.theme_color_functional), theme.functional) { colorDialog = "functional" to theme.functional }
-                if (theme.keyStyle != KeyhavenTheme.STYLE_FILLED || KeyhavenTheme.borderNeedsLine(theme.border ?: KeyhavenTheme.BORDER_SOLID))
+                val border = theme.border ?: KeyhavenTheme.BORDER_SOLID
+                val hasLine = border != KeyhavenTheme.BORDER_NONE &&
+                    (theme.keyStyle != KeyhavenTheme.STYLE_FILLED || KeyhavenTheme.borderNeedsLine(border))
+                if (hasLine || border == KeyhavenTheme.BORDER_PUDDING)
                     ColorRow(stringResource(R.string.theme_color_outline), theme.outline) { colorDialog = "line" to theme.outline }
+                if (hasLine)
+                    SliderRow(stringResource(R.string.theme_border_width), (theme.borderWidth - 0.5f) / 5.5f) {
+                        theme = theme.copy(borderWidth = 0.5f + it * 5.5f)
+                    }
+                if (theme.keyStyle == KeyhavenTheme.STYLE_GLOW || theme.keyStyle == KeyhavenTheme.STYLE_RAINBOW)
+                    SliderRow(stringResource(R.string.theme_glow_strength), theme.glowStrength / 3f) { theme = theme.copy(glowStrength = it * 3f) }
                 SliderRow(stringResource(R.string.theme_key_opacity), theme.keyAlpha / 255f) { theme = theme.copy(keyAlpha = (it * 255).toInt()) }
-                SliderRow(stringResource(R.string.theme_key_roundness), theme.radiusDp / 24f) { theme = theme.copy(radiusDp = it * 24f) }
+                if (border != KeyhavenTheme.BORDER_CIRCLE)
+                    SliderRow(stringResource(R.string.theme_key_roundness), theme.radiusDp / 24f) { theme = theme.copy(radiusDp = it * 24f) }
+                // spacing: 0 = keys touching, middle = normal, right = roomy
+                SliderRow(stringResource(R.string.theme_gap_x), theme.gapX / 3f) { theme = theme.copy(gapX = it * 3f) }
+                SliderRow(stringResource(R.string.theme_gap_y), theme.gapY / 3f) { theme = theme.copy(gapY = it * 3f) }
             }
 
             KeyhavenSectionLabel(stringResource(R.string.theme_text_and_accent))

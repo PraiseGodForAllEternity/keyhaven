@@ -240,10 +240,14 @@ public class KeyboardParams {
             mDefaultAbsoluteKeyWidth = (int) (mDefaultKeyWidth * mBaseWidth);
             mAbsolutePopupKeyWidth = (int) (alphaSymbolKeyWidth * mBaseWidth);
 
+            // Keyhaven: a theme can space keys out or pack them closer (across and between rows separately)
+            final helium314.keyboard.keyhaven.themes.KeyhavenTheme khTheme =
+                    sv.mColors instanceof helium314.keyboard.keyhaven.themes.KeyhavenColors
+                    ? ((helium314.keyboard.keyhaven.themes.KeyhavenColors) sv.mColors).getTheme() : null;
             mRelativeHorizontalGap = keyboardAttr.getFraction(
-                    R.styleable.Keyboard_horizontalGap, 1, 1, 0) * sv.mKeyGapScale;
+                    R.styleable.Keyboard_horizontalGap, 1, 1, 0) * sv.mKeyGapScale * (khTheme == null ? 1f : khTheme.getGapX());
             mRelativeVerticalGap = keyboardAttr.getFraction(
-                    R.styleable.Keyboard_verticalGap, 1, 1, 0) * sv.mKeyGapScale;
+                    R.styleable.Keyboard_verticalGap, 1, 1, 0) * sv.mKeyGapScale * (khTheme == null ? 1f : khTheme.getGapY());
             mHorizontalGap = (int) (mRelativeHorizontalGap * width);
             mVerticalGap = (int) (mRelativeVerticalGap * height);
 

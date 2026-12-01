@@ -208,6 +208,13 @@
     <string name="effect_color_custom">Custom</string>
     <string name="theme_border">Key border</string>
     <string name="border_solid">Plain</string>
+    <string name="border_none">No border</string>
+    <string name="border_pudding">Pudding</string>
+    <string name="border_circle">Circle</string>
+    <string name="theme_border_width">Border thickness</string>
+    <string name="theme_glow_strength">Glow strength</string>
+    <string name="theme_gap_x">Space between keys</string>
+    <string name="theme_gap_y">Space between rows</string>
     <string name="border_keycap">3D keycap</string>
     <string name="border_bevel">Bevel</string>
     <string name="border_dashed">Dashed</string>

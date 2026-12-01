@@ -63,6 +63,13 @@ data class KeyhavenTheme(
     val font: String? = null,
     /** how the key edges are drawn: one of [BORDERS], null for a plain line */
     val border: String? = null,
+    /** border line thickness in dp */
+    val borderWidth: Float = 1.5f,
+    /** glow spread, 0 (none) to 3 (strong); 1 is the normal glow */
+    val glowStrength: Float = 1f,
+    /** space between keys across a row and between rows: 1 is normal, 0 none, up to 3 */
+    val gapX: Float = 1f,
+    val gapY: Float = 1f,
 ) {
     val outline get() = lineColor ?: accent
 
@@ -87,11 +94,17 @@ data class KeyhavenTheme(
         const val BORDER_BRACKETS = "brackets"
         const val BORDER_GRADIENT = "gradient"
         const val BORDER_PIXEL = "pixel"
+        const val BORDER_NONE = "none"
+        const val BORDER_CIRCLE = "circle"
+        const val BORDER_PUDDING = "pudding"
 
         /** border designs and their names, in the order the editor shows them */
         val BORDERS = listOf(
             BORDER_SOLID to helium314.keyboard.latin.R.string.border_solid,
+            BORDER_NONE to helium314.keyboard.latin.R.string.border_none,
             BORDER_KEYCAP to helium314.keyboard.latin.R.string.border_keycap,
+            BORDER_PUDDING to helium314.keyboard.latin.R.string.border_pudding,
+            BORDER_CIRCLE to helium314.keyboard.latin.R.string.border_circle,
             BORDER_BEVEL to helium314.keyboard.latin.R.string.border_bevel,
             BORDER_DASHED to helium314.keyboard.latin.R.string.border_dashed,
             BORDER_DOTTED to helium314.keyboard.latin.R.string.border_dotted,
@@ -104,7 +117,7 @@ data class KeyhavenTheme(
         )
 
         /** designs that are drawn as a line, so even filled keys get one */
-        fun borderNeedsLine(border: String) = border !in setOf(BORDER_SOLID, BORDER_KEYCAP, BORDER_BEVEL)
+        fun borderNeedsLine(border: String) = border !in setOf(BORDER_SOLID, BORDER_KEYCAP, BORDER_BEVEL, BORDER_NONE, BORDER_CIRCLE, BORDER_PUDDING)
     }
 }
 

@@ -113,6 +113,10 @@ object ThemeFiles {
         animation = t.animation?.takeIf { a -> ThemeAnimation.KINDS.any { it.first == a } },
         font = t.font?.takeIf { helium314.keyboard.keyhaven.feel.KeyFonts.isKnown(it) },
         border = t.border?.takeIf { b -> KeyhavenTheme.BORDERS.any { it.first == b } },
+        borderWidth = if (t.borderWidth.isNaN()) 1.5f else t.borderWidth.coerceIn(0.5f, 6f),
+        glowStrength = if (t.glowStrength.isNaN()) 1f else t.glowStrength.coerceIn(0f, 3f),
+        gapX = if (t.gapX.isNaN()) 1f else t.gapX.coerceIn(0f, 3f),
+        gapY = if (t.gapY.isNaN()) 1f else t.gapY.coerceIn(0f, 3f),
     )
 
     private fun safeName(name: String) = name.map { if (it.isLetterOrDigit()) it else '_' }.joinToString("").take(30)
