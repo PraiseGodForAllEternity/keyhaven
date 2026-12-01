@@ -151,6 +151,8 @@
     <string name="theme_bold_letters">Bold letters</string>
     <string name="theme_color_accent">Accent (enter key)</string>
     <string name="theme_pick_color">Pick a color</string>
+    <string name="color_presets_theme">In this theme</string>
+    <string name="color_presets_popular">Popular colors</string>
     <string name="code_settings_title">Code mode</string>
     <string name="code_settings_detail">Snippets, brackets and coding apps</string>
     <string name="code_auto_apps">Turn on in coding apps</string>

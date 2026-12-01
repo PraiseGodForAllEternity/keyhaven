@@ -67,6 +67,14 @@ import helium314.keyboard.settings.dialogs.ColorPickerDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** popular one-tap colors in the color picker: neutrals, then around the color wheel, then neon favorites */
+private val POPULAR_COLORS = listOf(
+    0xFF000000, 0xFF121212, 0xFF2B2D42, 0xFF5F6368, 0xFFB0B3B8, 0xFFF5F0E6, 0xFFFFFFFF,
+    0xFFE53935, 0xFFFF6F61, 0xFFFB8C00, 0xFFFFC107, 0xFFD4AF37, 0xFF8BC34A, 0xFF43A047, 0xFF3EB489,
+    0xFF009688, 0xFF4FC3F7, 0xFF1E88E5, 0xFF1A237E, 0xFF5C6BC0, 0xFF8E24AA, 0xFFB39DDB, 0xFFEC407A, 0xFFF8BBD0,
+    0xFF39FF14, 0xFF00F0FF, 0xFFFF2E88, 0xFFFFE600,
+).map { it.toInt() }
+
 /** gradient directions offered in the editor (Android gradient angle to a small arrow) */
 private val DIRECTIONS = listOf(270 to "↓", 315 to "↘", 0 to "→", 45 to "↗")
 
@@ -91,6 +99,8 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
             bg = 0xFF1e3c72.toInt(), bg2 = 0xFF2a5298.toInt(), key = 0x33FFFFFF, accent = 0xFF64b5f6.toInt(),
             text = 0xFFFFFFFF.toInt(), radiusDp = 12f))
     }
+    // the theme as it was when opened: "Default" in the color picker goes back to these colors
+    val original = remember { theme }
     // picture editing: the chosen source picture and how it's cut, blurred and darkened
     var source by remember { mutableStateOf<Bitmap?>(null) }
     var position by remember { mutableStateOf(0.5f) }
@@ -281,8 +291,23 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
             onDismissRequest = { colorDialog = null },
             initialColor = initial,
             title = stringResource(R.string.theme_pick_color),
-            showDefault = false,
-            onDefault = { },
+            showDefault = true,
+            onDefault = {
+                theme = when (which) {
+                    "bg" -> theme.copy(bg = original.bg)
+                    "bg2" -> theme.copy(bg2 = original.bg2)
+                    "key" -> theme.copy(key = original.key)
+                    "functional" -> theme.copy(functional = original.functional)
+                    "line" -> theme.copy(lineColor = original.lineColor)
+                    "text" -> theme.copy(text = original.text)
+                    "hint" -> theme.copy(hint = original.hint)
+                    else -> theme.copy(accent = original.accent)
+                }
+                colorDialog = null
+            },
+            themeColors = listOfNotNull(theme.bg, theme.bg2, theme.key or 0xFF000000.toInt(), theme.functional or 0xFF000000.toInt(),
+                theme.accent, theme.text, theme.lineColor, theme.hint),
+            presets = POPULAR_COLORS,
             onConfirmed = { c ->
                 theme = when (which) {
                     "bg" -> theme.copy(bg = c)

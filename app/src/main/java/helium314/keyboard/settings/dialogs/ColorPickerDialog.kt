@@ -1,6 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings.dialogs
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +60,9 @@ fun ColorPickerDialog(
     title: String,
     showDefault: Boolean,
     onDefault: () -> Unit,
+    /** Keyhaven: one-tap colors; [themeColors] are the colors already in the theme, to match them easily */
+    themeColors: List<Int> = emptyList(),
+    presets: List<Int> = emptyList(),
     onConfirmed: (Int) -> Unit,
 ) {
     val controller = rememberColorPickerController()
@@ -78,6 +93,30 @@ fun ColorPickerDialog(
                     .height(barHeight)
             ) { }
         }
+    }
+    @Composable fun swatchRow(label: String, colors: List<Int>) {
+        if (colors.isEmpty()) return
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 10.dp, top = 8.dp, bottom = 4.dp))
+        LazyRow(contentPadding = PaddingValues(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(colors.distinct()) { c ->
+                val selected = (currentColor.toArgb() and 0xFFFFFF) == (c and 0xFFFFFF)
+                Box(Modifier.size(34.dp).clip(CircleShape).background(Color(c or 0xFF000000.toInt()))
+                    .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
+                    .clickable {
+                        // keep the transparency already chosen, so see-through keys stay see-through
+                        val picked = Color(c or 0xFF000000.toInt()).copy(alpha = currentColor.alpha)
+                        controller.selectByColor(picked, true)
+                        val hex = picked.toArgb().toUInt().toString(16)
+                        textValue = TextFieldValue(hex, TextRange(hex.length))
+                    })
+            }
+        }
+    }
+    @Composable fun swatches() {
+        swatchRow(stringResource(R.string.color_presets_theme), themeColors)
+        swatchRow(stringResource(R.string.color_presets_popular), presets)
+        if (themeColors.isNotEmpty() || presets.isNotEmpty()) Spacer(Modifier.height(4.dp))
     }
     @Composable fun picker() {
         HsvColorPicker(
@@ -138,12 +177,14 @@ fun ColorPickerDialog(
                     picker()
                     Column {
                         topBar()
+                        swatches()
                         slidersAndTextField()
                     }
                 }
             else
                 Column {
                     topBar()
+                    swatches()
                     picker()
                     slidersAndTextField()
                 }
@@ -158,7 +199,7 @@ fun ColorPickerDialog(
 @Composable
 private fun Preview() {
     Theme(previewDark) {
-        ColorPickerDialog({}, -0x0f4488aa, "color name", true, {}, {})
+        ColorPickerDialog({}, -0x0f4488aa, "color name", true, {}, onConfirmed = {})
     }
 }
 
@@ -167,6 +208,6 @@ private fun Preview() {
 @Composable
 private fun WidePreview() {
     Theme(previewDark) {
-        ColorPickerDialog({}, -0x0f4488aa, "color name", true, {}, {})
+        ColorPickerDialog({}, -0x0f4488aa, "color name", true, {}, onConfirmed = {})
     }
 }
