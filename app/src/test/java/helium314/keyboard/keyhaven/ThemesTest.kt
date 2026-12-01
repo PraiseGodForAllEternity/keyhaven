@@ -62,6 +62,7 @@ class ThemesTest {
         KeyhavenThemes.BUILT_IN.forEach { t ->
             t.effect?.let { assertTrue(it in effects, "${t.id}: unknown effect $it") }
             t.sound?.let { assertTrue(it in sounds, "${t.id}: unknown sound $it") }
+            t.border?.let { b -> assertTrue(KeyhavenTheme.BORDERS.any { it.first == b }, "${t.id}: unknown border $b") }
         }
     }
 

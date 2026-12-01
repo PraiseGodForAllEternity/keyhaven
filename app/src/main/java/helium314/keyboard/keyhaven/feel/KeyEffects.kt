@@ -38,7 +38,8 @@ import kotlin.random.Random
 class KeyEffects(private val view: View) {
     data class Style(val id: String, val nameRes: Int)
 
-    private class Active(val style: String, val rect: RectF, val start: Long, val seed: Int)
+    /** [color] is picked when the key is pressed (rainbow gives each press its own); [custom] if the user chose it */
+    private class Active(val style: String, val rect: RectF, val start: Long, val seed: Int, val color: Int, val custom: Boolean)
 
     private val active = ArrayList<Active>(MAX_ACTIVE)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -51,6 +52,9 @@ class KeyEffects(private val view: View) {
 
     /** effect color, normally the theme's accent */
     var color: Int = 0xFF64B5F6.toInt()
+    /** the user's effect color choice: [COLOR_THEME], [COLOR_RAINBOW] or a color as #AARRGGBB */
+    var colorChoice: String = COLOR_THEME
+    private var rainbowHue = Random.nextFloat() * 360f
         set(value) { field = value; tintCache.clear() }
 
     fun onKeyPressed(key: Key, style: String, offsetX: Int, offsetY: Int) {
@@ -58,7 +62,13 @@ class KeyEffects(private val view: View) {
         val x = (key.x + offsetX).toFloat()
         val y = (key.y + offsetY).toFloat()
         if (active.size >= MAX_ACTIVE) active.removeAt(0)
-        active.add(Active(style, RectF(x, y, x + key.width, y + key.height), SystemClock.uptimeMillis(), Random.nextInt()))
+        val c = when (colorChoice) {
+            COLOR_THEME -> color
+            COLOR_RAINBOW -> { rainbowHue = (rainbowHue + 47f) % 360f; android.graphics.Color.HSVToColor(floatArrayOf(rainbowHue, 0.75f, 1f)) }
+            else -> parseColor(colorChoice) ?: color
+        }
+        active.add(Active(style, RectF(x, y, x + key.width, y + key.height), SystemClock.uptimeMillis(), Random.nextInt(),
+            c, colorChoice != COLOR_THEME))
         view.postInvalidateOnAnimation()
     }
 
@@ -114,10 +124,10 @@ class KeyEffects(private val view: View) {
         val radius = hypot(a.rect.width(), a.rect.height()) / 2 * (0.25f + 0.85f * e)
         canvas.save()
         canvas.clipRect(a.rect)
-        light(canvas, a.rect.centerX(), a.rect.centerY(), radius * 1.3f, color, 0.55f * fade(p, 0.2f))
+        light(canvas, a.rect.centerX(), a.rect.centerY(), radius * 1.3f, a.color, 0.55f * fade(p, 0.2f))
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1.5f * density
-        paint.color = color
+        paint.color = a.color
         paint.alpha = a255(0.6f * fade(p, 0.1f))
         canvas.drawCircle(a.rect.centerX(), a.rect.centerY(), radius, paint)
         canvas.restore()
@@ -128,10 +138,10 @@ class KeyEffects(private val view: View) {
         val e = easeOut(p)
         val f = fade(p, 0.25f)
         val size = max(a.rect.width(), a.rect.height()) * (0.75f + 0.35f * e)
-        light(canvas, a.rect.centerX(), a.rect.centerY(), size, color, 0.6f * f)
+        light(canvas, a.rect.centerX(), a.rect.centerY(), size, a.color, 0.6f * f)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1.5f * density
-        paint.color = color
+        paint.color = a.color
         paint.alpha = a255(0.9f * f)
         val grow = 3 * density * e
         tmp.set(a.rect.left - grow, a.rect.top - grow, a.rect.right + grow, a.rect.bottom + grow)
@@ -147,7 +157,7 @@ class KeyEffects(private val view: View) {
         val h = a.rect.height() * scale / 2
         tmp.set(a.rect.centerX() - w, a.rect.centerY() - h, a.rect.centerX() + w, a.rect.centerY() + h)
         paint.style = Paint.Style.FILL
-        paint.color = color
+        paint.color = a.color
         paint.alpha = a255(0.4f * fade(p, 0.3f))
         val r = min(tmp.width(), tmp.height()) * 0.3f
         canvas.drawRoundRect(tmp, r, r, paint)
@@ -171,10 +181,10 @@ class KeyEffects(private val view: View) {
             val px = a.rect.centerX() + cos(angle) * reach * ePrev
             val py = a.rect.centerY() + sin(angle) * reach * 0.8f * ePrev + gravity * (p - 0.08f).coerceAtLeast(0f).let { q -> q * q }
             paint.strokeWidth = 1.6f * density
-            paint.color = color
+            paint.color = a.color
             paint.alpha = a255(0.7f * f)
             canvas.drawLine(px, py, x, y, paint)
-            light(canvas, x, y, (5f + 3f * rnd.nextFloat()) * density, color, f)
+            light(canvas, x, y, (5f + 3f * rnd.nextFloat()) * density, a.color, f)
         }
         paint.strokeCap = Paint.Cap.BUTT
     }
@@ -192,8 +202,8 @@ class KeyEffects(private val view: View) {
             val x = a.rect.centerX() + (rnd.nextFloat() - 0.5f) * a.rect.width() * 0.9f + sin(q * 7f + i * 2f) * 4 * density
             val y = a.rect.centerY() - a.rect.height() * (0.15f + 1.2f * easeOut(q))
             val s = (5f + 3f * rnd.nextFloat()) * density * grow
-            light(canvas, x, y, s * 2.6f, color, 0.35f * f)
-            paint.color = color
+            light(canvas, x, y, s * 2.6f, a.color, 0.35f * f)
+            paint.color = a.color
             paint.alpha = a255(0.95f * f)
             heart(x, y, s)
             canvas.drawPath(path, paint)
@@ -219,7 +229,12 @@ class KeyEffects(private val view: View) {
             val x = a.rect.left + a.rect.width() * (0.2f + 0.6f * rnd.nextFloat()) + sway
             val y = a.rect.bottom - a.rect.height() * (0.15f + 1.35f * easeOut(q))
             val r = (7f + 6f * rnd.nextFloat()) * density * (1 - q * 0.75f)
-            val c = when { q < 0.25f -> 0xFFFFE9A8.toInt(); q < 0.55f -> 0xFFFFA726.toInt(); else -> 0xFFE53935.toInt() }
+            // classic flames, or flames in the chosen color: pale at the heart, deeper at the tips
+            val c = if (a.custom) when {
+                q < 0.25f -> androidx.core.graphics.ColorUtils.blendARGB(a.color, -1, 0.6f)
+                q < 0.55f -> a.color
+                else -> androidx.core.graphics.ColorUtils.blendARGB(a.color, 0xFF000000.toInt(), 0.3f)
+            } else when { q < 0.25f -> 0xFFFFE9A8.toInt(); q < 0.55f -> 0xFFFFA726.toInt(); else -> 0xFFE53935.toInt() }
             light(canvas, x, y, r, c, 0.9f * (1 - q))
         }
     }
@@ -235,7 +250,10 @@ class KeyEffects(private val view: View) {
             val e = easeOut(min(1f, p * 1.4f))
             val x = a.rect.centerX() + cos(angle) * speed * e + sin(p * 8f + it) * 2 * density
             val y = a.rect.centerY() + sin(angle) * speed * e + 50 * density * p * p
-            paint.color = CONFETTI_COLORS[rnd.nextInt(CONFETTI_COLORS.size)]
+            // party colors, or shades around the chosen color
+            val pick = rnd.nextInt(CONFETTI_COLORS.size)
+            paint.color = if (a.custom) helium314.keyboard.keyhaven.themes.ThemeAnimation.hueShift(a.color, (pick - 2.5f) * 12f)
+                else CONFETTI_COLORS[pick]
             paint.alpha = a255(f)
             val w = (2.5f + 1.5f * rnd.nextFloat()) * density
             canvas.save()
@@ -273,7 +291,7 @@ class KeyEffects(private val view: View) {
         val rnd = Random(a.seed + (p * 7).toInt()) // the bolts flicker
         val f = fade(p, 0.3f)
         val reach = max(a.rect.width(), a.rect.height()) * (0.55f + 0.5f * easeOut(p))
-        light(canvas, a.rect.centerX(), a.rect.centerY(), max(a.rect.width(), a.rect.height()) * 0.9f, color, 0.45f * f)
+        light(canvas, a.rect.centerX(), a.rect.centerY(), max(a.rect.width(), a.rect.height()) * 0.9f, a.color, 0.45f * f)
         paint.style = Paint.Style.STROKE
         paint.strokeJoin = Paint.Join.ROUND
         paint.strokeCap = Paint.Cap.ROUND
@@ -286,7 +304,7 @@ class KeyEffects(private val view: View) {
                 val jitter = (rnd.nextFloat() - 0.5f) * 0.7f
                 path.lineTo(a.rect.centerX() + cos(angle + jitter) * d, a.rect.centerY() + sin(angle + jitter) * d)
             }
-            paint.color = color
+            paint.color = a.color
             paint.strokeWidth = 5f * density
             paint.alpha = a255(0.3f * f)
             canvas.drawPath(path, paint)
@@ -311,7 +329,7 @@ class KeyEffects(private val view: View) {
             val r = (3f + 4.5f * rnd.nextFloat()) * density * (if (q < 0.25f) easeOutBack(q / 0.25f) else 1f)
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = 1.3f * density
-            paint.color = color
+            paint.color = a.color
             paint.alpha = a255(0.85f * f)
             canvas.drawCircle(x, y, r, paint)
             paint.style = Paint.Style.FILL
@@ -380,6 +398,21 @@ class KeyEffects(private val view: View) {
         )
 
         fun selected(prefs: SharedPreferences): String = prefs.getString(PREF, NONE) ?: NONE
+
+        /** effect color: the theme's, a new color on every press, or one the user picked (#AARRGGBB) */
+        const val PREF_COLOR = "keyhaven_effect_color"
+        const val COLOR_THEME = "theme"
+        const val COLOR_RAINBOW = "rainbow"
+
+        fun colorChoice(prefs: SharedPreferences): String = prefs.getString(PREF_COLOR, COLOR_THEME) ?: COLOR_THEME
+
+        fun parseColor(s: String): Int? = runCatching { android.graphics.Color.parseColor(s) }.getOrNull()
+
+        fun colorString(c: Int) = String.format("#%08X", c)
+
+        /** one-tap effect colors */
+        val COLOR_PRESETS = listOf(0xFFFFFFFF, 0xFFFFD700, 0xFFFF4D8D, 0xFFFF3B30, 0xFFFF9500, 0xFF34C759, 0xFF00E5FF,
+            0xFF2979FF, 0xFFAF52DE, 0xFF39FF14).map { it.toInt() }
 
         /** the effect in use: the edited theme's while trying it in the theme editor, else the chosen one */
         fun active(prefs: SharedPreferences): String =

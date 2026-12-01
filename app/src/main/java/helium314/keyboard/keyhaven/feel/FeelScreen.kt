@@ -19,6 +19,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -54,6 +60,8 @@ fun FeelScreen(onClickBack: () -> Unit) {
     val prefs = ctx.prefs()
     var sound by remember { mutableStateOf(SoundPacks.selected(prefs)) }
     var effect by remember { mutableStateOf(KeyEffects.selected(prefs)) }
+    var effectColor by remember { mutableStateOf(KeyEffects.colorChoice(prefs)) }
+    var customColorDialog by remember { mutableStateOf(false) }
     var tryText by remember { mutableStateOf("") }
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
@@ -80,9 +88,34 @@ fun FeelScreen(onClickBack: () -> Unit) {
                     Choice(stringResource(style.nameRes), null, effect == style.id) {
                         effect = style.id
                         prefs.edit { putString(KeyEffects.PREF, style.id) }
-                        KeyboardSwitcher.getInstance().setThemeNeedsReload() // keyboard reads the style when it's set up
+                        KeyboardSwitcher.getInstance().reloadThemeInPlace() // keyboard reads the style when it's set up
                     }
                 }
+            }
+
+            // color of the effect when a key is pressed
+            if (effect != KeyEffects.NONE) {
+                KeyhavenSectionLabel(stringResource(R.string.effect_color))
+                KeyhavenCard {
+                    EffectColorRow(effectColor, onCustom = { customColorDialog = true }) {
+                        effectColor = it
+                        prefs.edit { putString(KeyEffects.PREF_COLOR, it) }
+                        KeyboardSwitcher.getInstance().reloadThemeInPlace()
+                    }
+                }
+            }
+            if (customColorDialog) helium314.keyboard.settings.dialogs.ColorPickerDialog(
+                onDismissRequest = { customColorDialog = false },
+                initialColor = KeyEffects.parseColor(effectColor) ?: 0xFF64B5F6.toInt(),
+                title = stringResource(R.string.effect_color),
+                showDefault = false,
+                onDefault = { },
+                presets = KeyEffects.COLOR_PRESETS,
+            ) { c ->
+                effectColor = KeyEffects.colorString(c or 0xFF000000.toInt())
+                prefs.edit { putString(KeyEffects.PREF_COLOR, effectColor) }
+                KeyboardSwitcher.getInstance().reloadThemeInPlace()
+                customColorDialog = false
             }
 
             KeyhavenSectionLabel(stringResource(R.string.feel_sound))
@@ -134,3 +167,45 @@ private fun Choice(title: String, summary: String?, selected: Boolean, onClick: 
         }
     }
 }
+
+/** Effect colors as round swatches: the theme's color, rainbow, popular colors and a custom one. */
+@Composable
+private fun EffectColorRow(selected: String, onCustom: () -> Unit, onSelect: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val custom = KeyEffects.parseColor(selected)?.takeIf { c -> KeyEffects.COLOR_PRESETS.none { it == c } }
+    androidx.compose.foundation.layout.Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+    ) {
+        @Composable fun swatch(label: String?, isSelected: Boolean, brush: androidx.compose.ui.graphics.Brush, onClick: () -> Unit,
+                               content: @Composable () -> Unit = {}) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(brush)
+                        .border(if (isSelected) 3.dp else 1.dp, if (isSelected) colors.primary else colors.outline,
+                            androidx.compose.foundation.shape.CircleShape)
+                        .clickable(onClick = onClick),
+                    contentAlignment = Alignment.Center,
+                ) { content() }
+                if (label != null) Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+        val solid = { c: Int -> androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color(c)) }
+        swatch(stringResource(R.string.effect_color_theme), selected == KeyEffects.COLOR_THEME, solid(colors.surfaceVariant.toArgbInt()),
+            { onSelect(KeyEffects.COLOR_THEME) }) {
+            Icon(painterResource(R.drawable.ic_settings_appearance), null, Modifier.size(20.dp), tint = colors.primary)
+        }
+        swatch(stringResource(R.string.effect_color_rainbow), selected == KeyEffects.COLOR_RAINBOW,
+            androidx.compose.ui.graphics.Brush.sweepGradient(listOf(0xFFFF3B30, 0xFFFF9500, 0xFFFFCC00, 0xFF34C759, 0xFF00C7FF,
+                0xFFAF52DE, 0xFFFF3B30).map { androidx.compose.ui.graphics.Color(it) }), { onSelect(KeyEffects.COLOR_RAINBOW) })
+        KeyEffects.COLOR_PRESETS.forEach { c ->
+            swatch("", KeyEffects.parseColor(selected) == c, solid(c), { onSelect(KeyEffects.colorString(c)) })
+        }
+        swatch(stringResource(R.string.effect_color_custom), custom != null, solid(custom ?: colors.surfaceVariant.toArgbInt()), onCustom) {
+            if (custom == null) Text("+", style = MaterialTheme.typography.titleLarge, color = colors.primary)
+        }
+    }
+}
+
+private fun androidx.compose.ui.graphics.Color.toArgbInt() = toArgb()

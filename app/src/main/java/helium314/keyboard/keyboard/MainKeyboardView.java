@@ -319,6 +319,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
         mKeyEffects.setColor(effectColors instanceof KeyhavenColors
                 ? ((KeyhavenColors) effectColors).getTheme().getOutline()
                 : effectColors.get(ColorType.ACTION_KEY_BACKGROUND));
+        mKeyEffects.setColorChoice(KeyEffects.Companion.colorChoice(KtxKt.prefs(getContext())));
         mKeyDetector.setKeyboard(
                 keyboard, -getPaddingLeft(), -getPaddingTop() + getVerticalCorrection());
         PointerTracker.setKeyDetector(mKeyDetector);

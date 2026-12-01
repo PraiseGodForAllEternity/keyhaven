@@ -202,6 +202,10 @@
     <string name="welcome_privacy">A private keyboard. It has no internet access, so what you type never leaves this phone.</string>
     <string name="welcome_step_enable_detail">Turn it on in your phone\'s keyboard list</string>
     <string name="welcome_step_switch_detail">Pick it as the keyboard you type with</string>
+    <string name="effect_color">Effect color</string>
+    <string name="effect_color_theme">Theme</string>
+    <string name="effect_color_rainbow">Rainbow</string>
+    <string name="effect_color_custom">Custom</string>
     <string name="theme_border">Key border</string>
     <string name="border_solid">Plain</string>
     <string name="border_keycap">3D keycap</string>
