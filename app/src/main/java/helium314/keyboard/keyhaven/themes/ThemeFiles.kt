@@ -111,6 +111,7 @@ object ThemeFiles {
         effect = t.effect?.takeIf { e -> KeyEffects.STYLES.any { it.id == e } },
         sound = t.sound?.takeIf { s -> s == SoundPacks.SYSTEM || SoundPacks.PACKS.any { it.id == s } },
         animation = t.animation?.takeIf { a -> ThemeAnimation.KINDS.any { it.first == a } },
+        font = t.font?.takeIf { helium314.keyboard.keyhaven.feel.KeyFonts.isKnown(it) },
     )
 
     private fun safeName(name: String) = name.map { if (it.isLetterOrDigit()) it else '_' }.joinToString("").take(30)

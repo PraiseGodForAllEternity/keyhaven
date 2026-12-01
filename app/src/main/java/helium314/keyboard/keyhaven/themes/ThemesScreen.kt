@@ -69,7 +69,8 @@ private val CLASSIC = listOf(KeyboardTheme.THEME_DYNAMIC, KeyboardTheme.THEME_LI
 /** Theme gallery: live previews of every theme; tap to use, pencil to make your own version. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ThemesScreen(onClickBack: () -> Unit, onEdit: (String) -> Unit, onMoreOptions: () -> Unit, onFeel: () -> Unit, onAppThemes: () -> Unit) {
+fun ThemesScreen(onClickBack: () -> Unit, onEdit: (String) -> Unit, onMoreOptions: () -> Unit, onFeel: () -> Unit, onAppThemes: () -> Unit,
+                 onFonts: () -> Unit = {}) {
     val ctx = LocalContext.current
     val prefs = ctx.prefs()
     // refresh after coming back from the editor
@@ -125,6 +126,8 @@ fun ThemesScreen(onClickBack: () -> Unit, onEdit: (String) -> Unit, onMoreOption
                 Column {
                 KeyhavenNavRow(R.drawable.ic_settings_preferences, stringResource(R.string.feel_title), stringResource(R.string.feel_detail),
                     MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, onFeel)
+                KeyhavenNavRow(R.drawable.ic_kh_font, stringResource(R.string.font_title), stringResource(R.string.font_row_detail),
+                    MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, onFonts)
                 KeyhavenNavRow(R.drawable.ic_settings_toolbar, stringResource(R.string.themes_per_app), stringResource(R.string.themes_per_app_detail),
                     MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, onAppThemes)
                 }

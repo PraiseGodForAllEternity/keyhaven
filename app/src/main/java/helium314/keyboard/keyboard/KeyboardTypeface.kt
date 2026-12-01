@@ -33,13 +33,19 @@ object KeyboardTypeface {
         }.getOrNull()
     }
 
+    // Keyhaven: which key font the cached typeface is for (fonts can be chosen, see KeyFonts)
+    @Volatile
+    private var loadedFontId: String? = null
+
     @JvmStatic
     fun customTypeface(): Typeface? {
-        if (customTypefaceLoaded) return cachedCustomTypeface
+        val fontId = helium314.keyboard.keyhaven.feel.KeyFonts.activeId()
+        if (customTypefaceLoaded && loadedFontId == fontId) return cachedCustomTypeface
         val context = Settings.getCurrentContext() ?: return null
         synchronized(lock) {
-            if (!customTypefaceLoaded) {
-                cachedCustomTypeface = loadCustomTypeface(context)
+            if (!customTypefaceLoaded || loadedFontId != fontId) {
+                cachedCustomTypeface = helium314.keyboard.keyhaven.feel.KeyFonts.typeface(context, fontId)
+                loadedFontId = fontId
                 cachedCustomFontFamily = cachedCustomTypeface?.let(::FontFamily)
                 customTypefaceLoaded = true
             }
@@ -75,7 +81,8 @@ object KeyboardTypeface {
         return if (emojiTypeface != null && text != null && isEmoji(text)) {
             emojiTypeface
         } else {
-            customTypeface() ?: defaultTypeface
+            // keep bold labels bold in a chosen font
+            customTypeface()?.let { if (defaultTypeface.isBold && !it.isBold) Typeface.create(it, Typeface.BOLD) else it } ?: defaultTypeface
         }
     }
 
@@ -92,6 +99,8 @@ object KeyboardTypeface {
     @JvmStatic
     fun clearCache() {
         synchronized(lock) {
+            helium314.keyboard.keyhaven.feel.KeyFonts.clearCache()
+            loadedFontId = null
             cachedCustomTypeface = null
             cachedCustomFontFamily = null
             customTypefaceLoaded = false

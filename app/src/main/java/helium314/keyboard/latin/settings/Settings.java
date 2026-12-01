@@ -302,6 +302,7 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
             Log.i(TAG, "loadSettings");
             mSettingsValues = RunInLocaleKt.runInLocale(context, locale,
                     ctx -> new SettingsValues(ctx, prefs, ctx.getResources(), inputAttributes));
+            helium314.keyboard.keyhaven.feel.KeyFonts.INSTANCE.refresh(prefs); // Keyhaven: key font choice
         } finally {
             mSettingsValuesLock.unlock();
         }

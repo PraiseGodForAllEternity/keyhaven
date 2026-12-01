@@ -98,7 +98,11 @@ fun SettingsNavHost(
                 onMoreOptions = { navController.navigate(SettingsDestination.Appearance) },
                 onFeel = { navController.navigate(SettingsDestination.Feel) },
                 onAppThemes = { navController.navigate(SettingsDestination.AppThemes) },
+                onFonts = { navController.navigate(SettingsDestination.Fonts) },
             )
+        }
+        composable(SettingsDestination.Fonts) { // Keyhaven
+            helium314.keyboard.keyhaven.feel.FontsScreen(onClickBack = ::goBack)
         }
         composable(SettingsDestination.ThemeEditor + "{arg}") { // Keyhaven
             helium314.keyboard.keyhaven.themes.ThemeEditorScreen(it.arguments?.getString("arg") ?: "new", onClickBack = ::goBack)
@@ -220,6 +224,7 @@ object SettingsDestination {
     const val AppThemes = "app_themes" // Keyhaven: per-app themes
     const val ThemeEditor = "theme_editor/" // Keyhaven, + EDIT_NEW / copy_<id> / theme id
     const val AppColors = "app_colors" // Keyhaven: colors of the app itself
+    const val Fonts = "fonts" // Keyhaven: key font
     const val AllSettings = "all_settings" // Keyhaven: HeliBoard's main menu, now behind "All settings"
     val navTarget = MutableStateFlow(Settings)
 

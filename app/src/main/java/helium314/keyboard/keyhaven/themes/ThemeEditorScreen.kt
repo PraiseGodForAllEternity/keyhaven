@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import helium314.keyboard.keyhaven.feel.FontChoices
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
@@ -109,6 +111,7 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
     var preview by remember { mutableStateOf(if (existing != null) loadImage(ctx, existing) else null) }
     var colorDialog by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var fontDialog by remember { mutableStateOf(false) }
 
     // save the theme as a file anywhere (works even without apps to share to)
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream") /* keeps the .keyhaven-theme name as is */) { uri ->
@@ -248,6 +251,15 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
                     colorDialog = "hint" to (theme.hint ?: KeyhavenThemes.withAlpha(theme.text, 0x99))
                 }
                 SwitchRow(stringResource(R.string.theme_bold_letters), theme.boldLetters) { theme = theme.copy(boldLetters = it) }
+                // key font that comes with this theme
+                val fontName = theme.font?.let { id -> if (id == helium314.keyboard.keyhaven.feel.KeyFonts.DEFAULT)
+                    stringResource(R.string.font_default) else helium314.keyboard.keyhaven.feel.KeyFonts.byId(id)?.name }
+                    ?: stringResource(R.string.font_keep)
+                Row(Modifier.fillMaxWidth().clickable { fontDialog = true }.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.font_title), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(fontName, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                }
                 ColorRow(stringResource(R.string.theme_color_accent), theme.accent) { colorDialog = "accent" to theme.accent }
             }
 
@@ -320,6 +332,19 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
                     else -> theme.copy(accent = c)
                 }
                 colorDialog = null
+            },
+        )
+    }
+    if (fontDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { fontDialog = false },
+            confirmButton = { TextButton(onClick = { fontDialog = false }) { Text(stringResource(android.R.string.ok)) } },
+            title = { Text(stringResource(R.string.font_title)) },
+            text = {
+                Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+                    FontChoices(theme.font ?: "", includeOwnFile = false, hasOwnFile = false,
+                        keepLabel = stringResource(R.string.font_keep)) { id -> theme = theme.copy(font = id.ifEmpty { null }) }
+                }
             },
         )
     }
