@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import helium314.keyboard.latin.utils.KeyhavenAppTheme
+import helium314.keyboard.latin.utils.prefs
+import androidx.core.content.edit
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,6 +79,7 @@ fun HomeScreen(
     onClickPrivacy: () -> Unit,
     onClickCode: () -> Unit,
     onClickAllSettings: () -> Unit,
+    onClickAppColors: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val colors = MaterialTheme.colorScheme
@@ -84,6 +87,8 @@ fun HomeScreen(
     var isActive by remember { mutableStateOf(true) }
     var gifStatus by remember { mutableStateOf<GifAddonClient.Status?>(null) }
     var tryText by rememberSaveable { mutableStateOf("") }
+    val prefs = remember { ctx.prefs() }
+    var statusHidden by remember { mutableStateOf(prefs.getBoolean(PREF_STATUS_HIDDEN, false)) }
 
     // re-check when coming back, e.g. after switching keyboards or setting up the GIF add-on
     var resumes by remember { mutableStateOf(0) }
@@ -118,8 +123,15 @@ fun HomeScreen(
                 Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(66.dp))
             }
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                Text(stringResource(R.string.english_ime_name), style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.english_ime_name), style = MaterialTheme.typography.headlineSmall, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text(stringResource(R.string.home_tagline), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+            // status at a glance: tap to show or hide the status card
+            IconButton(onClick = { statusHidden = !statusHidden; prefs.edit { putBoolean(PREF_STATUS_HIDDEN, statusHidden) } }) {
+                Icon(painterResource(if (isActive) R.drawable.ic_kh_shield else R.drawable.ic_kh_shield_off),
+                    stringResource(if (isActive) R.string.home_status_on else R.string.home_status_off),
+                    tint = if (isActive) colors.primary else colors.error)
             }
             IconButton(onClick = onClickAllSettings) {
                 Icon(painterResource(R.drawable.sym_keyboard_search_lxx), stringResource(R.string.home_all_settings))
@@ -131,23 +143,34 @@ fun HomeScreen(
             }
         }
 
-        // status
-        if (isActive) {
+        // status (can be closed; the shield in the header still shows it and brings it back)
+        val closeStatus = { statusHidden = true; prefs.edit { putBoolean(PREF_STATUS_HIDDEN, true) } }
+        if (statusHidden) Unit
+        else if (isActive) {
             KeyhavenCard {
-                Row(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(start = 18.dp, end = 4.dp, top = 14.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(40.dp).background(colors.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
                         Icon(painterResource(R.drawable.ic_kh_shield), null, Modifier.size(22.dp), tint = colors.primary)
                     }
-                    Column(Modifier.padding(start = 14.dp)) {
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         Text(stringResource(R.string.home_status_on), style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.home_status_on_detail), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    }
+                    IconButton(onClick = closeStatus, modifier = Modifier.align(Alignment.Top)) {
+                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.home_status_close), tint = colors.onSurfaceVariant)
                     }
                 }
             }
         } else {
             KeyhavenCard(containerColor = colors.errorContainer) {
                 Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) {
-                    Text(stringResource(R.string.home_status_off), style = MaterialTheme.typography.titleMedium, color = colors.onErrorContainer)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.home_status_off), style = MaterialTheme.typography.titleMedium, color = colors.onErrorContainer,
+                            modifier = Modifier.weight(1f))
+                        IconButton(onClick = closeStatus) {
+                            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.home_status_close), tint = colors.onErrorContainer)
+                        }
+                    }
                     Text(stringResource(R.string.home_status_off_detail), style = MaterialTheme.typography.bodyMedium, color = colors.onErrorContainer)
                     FilledTonalButton(onClick = { imm.showInputMethodPicker() }, modifier = Modifier.padding(top = 8.dp)) {
                         Text(stringResource(R.string.home_switch_keyboard))
@@ -177,6 +200,8 @@ fun HomeScreen(
         KeyhavenCard {
             KeyhavenNavRow(R.drawable.ic_settings_appearance, stringResource(R.string.home_look), stringResource(R.string.home_look_detail),
                 colors.tertiaryContainer, colors.onTertiaryContainer, onClickLook)
+            KeyhavenNavRow(R.drawable.ic_kh_app_colors, stringResource(R.string.app_colors_title), stringResource(R.string.app_colors_row_detail),
+                colors.tertiaryContainer, colors.onTertiaryContainer, onClickAppColors)
             KeyhavenNavRow(R.drawable.ic_settings_correction, stringResource(R.string.home_typing), stringResource(R.string.home_typing_detail),
                 colors.secondaryContainer, colors.onSecondaryContainer, onClickTyping)
             KeyhavenNavRow(R.drawable.ic_autocorrect, stringResource(R.string.typing_test_title), stringResource(R.string.home_typing_test_detail),
@@ -199,6 +224,9 @@ fun HomeScreen(
         Spacer(Modifier.height(24.dp))
     }
 }
+
+/** the status card on the home screen was closed (the shield in the header brings it back) */
+private const val PREF_STATUS_HIDDEN = "keyhaven_home_status_hidden"
 
 private fun gifStatusText(status: GifAddonClient.Status) = when (status) {
     GifAddonClient.Status.READY -> R.string.home_gifs_ready
