@@ -61,6 +61,8 @@ data class KeyhavenTheme(
     val animation: String? = null,
     /** key font that goes with this theme (KeyFonts id), or null to keep the current one */
     val font: String? = null,
+    /** how the key edges are drawn: one of [BORDERS], null for a plain line */
+    val border: String? = null,
 ) {
     val outline get() = lineColor ?: accent
 
@@ -73,6 +75,36 @@ data class KeyhavenTheme(
         const val STYLE_GLOW = "glow"
         /** glowing outlines in rainbow colors across the keyboard, like an RGB gaming keyboard */
         const val STYLE_RAINBOW = "rainbow"
+
+        const val BORDER_SOLID = "solid"
+        const val BORDER_DASHED = "dashed"
+        const val BORDER_DOTTED = "dotted"
+        const val BORDER_DOUBLE = "double"
+        const val BORDER_THICK = "thick"
+        const val BORDER_KEYCAP = "keycap"
+        const val BORDER_BEVEL = "bevel"
+        const val BORDER_UNDERLINE = "underline"
+        const val BORDER_BRACKETS = "brackets"
+        const val BORDER_GRADIENT = "gradient"
+        const val BORDER_PIXEL = "pixel"
+
+        /** border designs and their names, in the order the editor shows them */
+        val BORDERS = listOf(
+            BORDER_SOLID to helium314.keyboard.latin.R.string.border_solid,
+            BORDER_KEYCAP to helium314.keyboard.latin.R.string.border_keycap,
+            BORDER_BEVEL to helium314.keyboard.latin.R.string.border_bevel,
+            BORDER_DASHED to helium314.keyboard.latin.R.string.border_dashed,
+            BORDER_DOTTED to helium314.keyboard.latin.R.string.border_dotted,
+            BORDER_DOUBLE to helium314.keyboard.latin.R.string.border_double,
+            BORDER_THICK to helium314.keyboard.latin.R.string.border_thick,
+            BORDER_GRADIENT to helium314.keyboard.latin.R.string.border_gradient,
+            BORDER_UNDERLINE to helium314.keyboard.latin.R.string.border_underline,
+            BORDER_BRACKETS to helium314.keyboard.latin.R.string.border_brackets,
+            BORDER_PIXEL to helium314.keyboard.latin.R.string.border_pixel,
+        )
+
+        /** designs that are drawn as a line, so even filled keys get one */
+        fun borderNeedsLine(border: String) = border !in setOf(BORDER_SOLID, BORDER_KEYCAP, BORDER_BEVEL)
     }
 }
 

@@ -236,9 +236,15 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
                     KeyhavenTheme.STYLE_OUTLINE to stringResource(R.string.theme_style_outline),
                     KeyhavenTheme.STYLE_GLOW to stringResource(R.string.theme_style_glow),
                 ), theme.keyStyle) { theme = theme.copy(keyStyle = it) }
+                // border design: how the key edges are drawn
+                Text(stringResource(R.string.theme_border), style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 16.dp, top = 8.dp))
+                ChipRow(KeyhavenTheme.BORDERS.map { it.first to stringResource(it.second) }, theme.border ?: KeyhavenTheme.BORDER_SOLID) {
+                    theme = theme.copy(border = it.takeIf { b -> b != KeyhavenTheme.BORDER_SOLID })
+                }
                 ColorRow(stringResource(R.string.theme_color_keys), theme.key) { colorDialog = "key" to theme.key }
                 ColorRow(stringResource(R.string.theme_color_functional), theme.functional) { colorDialog = "functional" to theme.functional }
-                if (theme.keyStyle != KeyhavenTheme.STYLE_FILLED)
+                if (theme.keyStyle != KeyhavenTheme.STYLE_FILLED || KeyhavenTheme.borderNeedsLine(theme.border ?: KeyhavenTheme.BORDER_SOLID))
                     ColorRow(stringResource(R.string.theme_color_outline), theme.outline) { colorDialog = "line" to theme.outline }
                 SliderRow(stringResource(R.string.theme_key_opacity), theme.keyAlpha / 255f) { theme = theme.copy(keyAlpha = (it * 255).toInt()) }
                 SliderRow(stringResource(R.string.theme_key_roundness), theme.radiusDp / 24f) { theme = theme.copy(radiusDp = it * 24f) }

@@ -69,19 +69,12 @@ private fun DrawScope.drawKeys(theme: KeyhavenTheme) {
     val pad = size.width * 0.012f
     val rowHeight = (size.height - pad) / 4
     val keyWidth = (size.width - pad) / 10
-    val radius = theme.radiusDp * density
     val keyFill = KeyhavenThemes.withAlpha(theme.key, theme.keyAlpha)
     val functionalFill = KeyhavenThemes.withAlpha(theme.functional, theme.keyAlpha)
-    val line = if (theme.keyStyle == KeyhavenTheme.STYLE_FILLED) 0 else theme.outline
-    val rainbow = theme.keyStyle == KeyhavenTheme.STYLE_RAINBOW
-    val glow = if (theme.keyStyle == KeyhavenTheme.STYLE_GLOW || rainbow) 4f * density else 0f
-    val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 1.2f * density
-        color = line
-        if (glow > 0) setShadowLayer(glow, 0f, 0f, line)
-    }
+    // the same key drawing as the real keyboard, so borders, glow and shapes match exactly
+    val keyShape = KeyhavenColors.keyShape(theme, keyFill, false, density)
+    val functionalShape = KeyhavenColors.keyShape(theme, functionalFill, false, density)
+    val actionShape = KeyhavenColors.keyShape(theme, theme.accent, true, density)
     val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = theme.text
         textAlign = Paint.Align.CENTER
@@ -98,15 +91,10 @@ private fun DrawScope.drawKeys(theme: KeyhavenTheme) {
 
     fun key(x: Float, y: Float, w: Float, fill: Int, label: String?, action: Boolean = false, hint: String? = null) {
         rect.set(x + pad, y + pad, x + w, y + rowHeight)
-        val r = min(radius, rect.height() / 2)
-        fillPaint.color = fill
-        if ((fill ushr 24) != 0) canvas.drawRoundRect(rect, r, r, fillPaint)
-        if (rainbow && !action) {
-            val c = rainbowColor(rect.centerX() / size.width)
-            linePaint.color = c
-            linePaint.setShadowLayer(glow, 0f, 0f, c)
-        }
-        if (line != 0 && !action) canvas.drawRoundRect(rect, r, r, linePaint)
+        val shape = if (action) actionShape else if (fill == functionalFill && fill != keyFill) functionalShape else keyShape
+        shape.position = rect.centerX() / size.width
+        shape.setBounds(rect.left.toInt(), rect.top.toInt(), rect.right.toInt(), rect.bottom.toInt())
+        shape.draw(canvas)
         if (label != null) {
             textPaint.color = if (action) (if (isBright(fill)) 0xFF202020.toInt() else -1) else theme.text
             canvas.drawText(label, rect.centerX(), rect.centerY() - (textPaint.ascent() + textPaint.descent()) / 2, textPaint)
