@@ -58,16 +58,21 @@ class KeyEffects(private val view: View) {
         set(value) { field = value; tintCache.clear() }
 
     fun onKeyPressed(key: Key, style: String, offsetX: Int, offsetY: Int) {
-        if (style == NONE) return
         val x = (key.x + offsetX).toFloat()
         val y = (key.y + offsetY).toFloat()
+        onPressed(RectF(x, y, x + key.width, y + key.height), style)
+    }
+
+    /** starts [style] over [r] (also used by the theme previews in settings) */
+    fun onPressed(r: RectF, style: String) {
+        if (style == NONE) return
         if (active.size >= MAX_ACTIVE) active.removeAt(0)
         val c = when (colorChoice) {
             COLOR_THEME -> color
             COLOR_RAINBOW -> { rainbowHue = (rainbowHue + 47f) % 360f; android.graphics.Color.HSVToColor(floatArrayOf(rainbowHue, 0.75f, 1f)) }
             else -> parseColor(colorChoice) ?: color
         }
-        active.add(Active(style, RectF(x, y, x + key.width, y + key.height), SystemClock.uptimeMillis(), Random.nextInt(),
+        active.add(Active(style, RectF(r), SystemClock.uptimeMillis(), Random.nextInt(),
             c, colorChoice != COLOR_THEME))
         view.postInvalidateOnAnimation()
     }

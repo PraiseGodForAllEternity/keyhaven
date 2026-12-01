@@ -14,6 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import helium314.keyboard.latin.utils.prefs
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -31,17 +34,42 @@ private val ROWS = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
  */
 @Composable
 fun ThemePreview(theme: KeyhavenTheme, image: Bitmap?, modifier: Modifier = Modifier, animate: Boolean = false) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val animation = remember(theme) { KeyhavenThemes.animationFor(theme) }
+    // the theme's font, or the keyboard's current one if the theme keeps it
+    val typeface = remember(theme.font) {
+        helium314.keyboard.keyhaven.feel.KeyFonts.typeface(ctx, theme.font ?: helium314.keyboard.keyhaven.feel.KeyFonts.selected(ctx.prefs()))
+            ?: Typeface.DEFAULT
+    }
+    // in the editor, tapping the preview shows the key press effect
+    val effects = remember { if (animate) helium314.keyboard.keyhaven.feel.KeyEffects(android.view.View(ctx)) else null }
+    val effectStyle = theme.effect ?: helium314.keyboard.keyhaven.feel.KeyEffects.selected(ctx.prefs())
+    var tick by remember { mutableLongStateOf(0L) }
     // a still frame in the gallery, moving in the editor
     var time by remember { mutableLongStateOf(2500L) }
     if (animate && animation != null) LaunchedEffect(animation) {
         val start = withFrameMillis { it }
         while (true) withFrameMillis { time = 2500L + it - start }
     }
-    Canvas(modifier) {
+    val tapModifier = if (effects == null) Modifier else Modifier.pointerInput(theme) {
+        detectTapGestures { pos ->
+            val w = size.width / 10f; val h = size.height / 4f
+            effects.color = theme.outline
+            effects.colorChoice = helium314.keyboard.keyhaven.feel.KeyEffects.colorChoice(ctx.prefs())
+            effects.onPressed(RectF(pos.x - w / 2, pos.y - h / 2, pos.x + w / 2, pos.y + h / 2),
+                effectStyle.takeIf { it != helium314.keyboard.keyhaven.feel.KeyEffects.NONE } ?: helium314.keyboard.keyhaven.feel.KeyEffects.RIPPLE)
+            tick++
+        }
+    }
+    // keep drawing frames while an effect runs
+    var frame by remember { mutableLongStateOf(0L) }
+    if (effects != null) LaunchedEffect(tick) { while (effects.isRunning()) withFrameMillis { frame = it } }
+    Canvas(modifier.then(tapModifier)) {
+        frame.let { } // redraw on each effect frame
         drawBackground(theme, image)
         animation?.draw(drawContext.canvas.nativeCanvas, size.width.toInt(), size.height.toInt(), time, size.width / 360f)
-        drawKeys(theme)
+        drawKeys(theme, typeface)
+        effects?.draw(drawContext.canvas.nativeCanvas)
     }
 }
 
@@ -63,11 +91,14 @@ private fun DrawScope.drawBackground(theme: KeyhavenTheme, image: Bitmap?) {
     }
 }
 
-private fun DrawScope.drawKeys(theme: KeyhavenTheme) {
+private fun DrawScope.drawKeys(theme: KeyhavenTheme, font: Typeface = Typeface.DEFAULT) {
     val canvas = drawContext.canvas.nativeCanvas
     val density = size.width / 360f // preview scale relative to a 360dp wide keyboard
-    val pad = size.width * 0.012f
-    val rowHeight = (size.height - pad) / 4
+    val base = size.width * 0.012f
+    // the theme's key spacing, across and between rows
+    val pad = base * theme.gapX
+    val padY = base * theme.gapY
+    val rowHeight = (size.height - padY) / 4
     val keyWidth = (size.width - pad) / 10
     val keyFill = KeyhavenThemes.withAlpha(theme.key, theme.keyAlpha)
     val functionalFill = KeyhavenThemes.withAlpha(theme.functional, theme.keyAlpha)
@@ -79,7 +110,7 @@ private fun DrawScope.drawKeys(theme: KeyhavenTheme) {
         color = theme.text
         textAlign = Paint.Align.CENTER
         textSize = rowHeight * 0.38f
-        typeface = if (theme.boldLetters) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        typeface = if (theme.boldLetters) Typeface.create(font, Typeface.BOLD) else font
     }
     val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = theme.hint ?: KeyhavenThemes.withAlpha(theme.text, 0x99)
@@ -90,7 +121,7 @@ private fun DrawScope.drawKeys(theme: KeyhavenTheme) {
     val rect = RectF()
 
     fun key(x: Float, y: Float, w: Float, fill: Int, label: String?, action: Boolean = false, hint: String? = null) {
-        rect.set(x + pad, y + pad, x + w, y + rowHeight)
+        rect.set(x + pad, y + padY, x + w, y + rowHeight)
         val shape = if (action) actionShape else if (fill == functionalFill && fill != keyFill) functionalShape else keyShape
         shape.position = rect.centerX() / size.width
         shape.setBounds(rect.left.toInt(), rect.top.toInt(), rect.right.toInt(), rect.bottom.toInt())

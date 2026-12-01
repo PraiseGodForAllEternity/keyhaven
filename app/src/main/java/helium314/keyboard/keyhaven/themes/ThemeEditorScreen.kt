@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.keyhaven.themes
 
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -77,6 +80,10 @@ private val POPULAR_COLORS = listOf(
     0xFF39FF14, 0xFF00F0FF, 0xFFFF2E88, 0xFFFFE600,
 ).map { it.toInt() }
 
+/** accent colors for "Match my accent" */
+private val MATCH_ACCENTS = listOf(0xFF8EA2FF, 0xFF64B5F6, 0xFF4FD1C5, 0xFF5EE3B4, 0xFFA3E635, 0xFFFFD166, 0xFFFF9F43,
+    0xFFFF6B6B, 0xFFF472B6, 0xFFC084FC).map { it.toInt() }
+
 /** gradient directions offered in the editor (Android gradient angle to a small arrow) */
 private val DIRECTIONS = listOf(270 to "↓", 315 to "↘", 0 to "→", 45 to "↗")
 
@@ -103,6 +110,25 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
     }
     // the theme as it was when opened: "Default" in the color picker goes back to these colors
     val original = remember { theme }
+    // undo: snapshots of the theme, taken once a change settles (so dragging a slider is one step)
+    val history = remember { androidx.compose.runtime.mutableStateListOf(theme) }
+    var restoring by remember { mutableStateOf(false) }
+    LaunchedEffect(theme) {
+        if (restoring) { restoring = false; return@LaunchedEffect }
+        kotlinx.coroutines.delay(400)
+        if (history.last() != theme) { history.add(theme); if (history.size > 60) history.removeAt(0) }
+    }
+    fun undo() {
+        if (theme == history.last() && history.size > 1) history.removeAt(history.lastIndex)
+        restoring = true
+        theme = history.last()
+    }
+    val canUndo = history.size > 1 || theme != history.last()
+    // hold the compare button to see the theme as it was when opened
+    var comparing by remember { mutableStateOf(false) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+    // set the theme's colors from a newly picked picture, once it has been processed
+    var autoColors by remember { mutableStateOf(false) }
     // picture editing: the chosen source picture and how it's cut, blurred and darkened
     var source by remember { mutableStateOf<Bitmap?>(null) }
     var position by remember { mutableStateOf(0.5f) }
@@ -122,12 +148,13 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             source = ThemeImage.load(ctx, uri)
-            if (source != null) theme = theme.copy(bgType = KeyhavenTheme.BG_IMAGE)
+            if (source != null) { theme = theme.copy(bgType = KeyhavenTheme.BG_IMAGE); autoColors = true }
         }
     }
     LaunchedEffect(source, position, blur, dim) {
         val src = source ?: return@LaunchedEffect
         preview = withContext(Dispatchers.Default) { ThemeImage.process(src, position, blur, dim, outWidth = 540) }
+        if (autoColors) { autoColors = false; preview?.let { theme = ThemeColorTools.fromPicture(theme, it) } }
     }
 
     fun save() {
@@ -152,12 +179,31 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
                     Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.spoken_description_action_previous))
                 }
             },
-            actions = { TextButton(onClick = ::save) { Text(stringResource(R.string.theme_save)) } },
+            actions = {
+                IconButton(onClick = ::undo, enabled = canUndo) {
+                    Icon(painterResource(R.drawable.ic_kh_undo), stringResource(R.string.theme_undo))
+                }
+                // press and hold to see the original
+                Box(Modifier.size(48.dp).pointerInput(Unit) {
+                    detectTapGestures(onPress = { comparing = true; tryAwaitRelease(); comparing = false })
+                }, contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.ic_kh_compare), stringResource(R.string.theme_compare),
+                        tint = if (comparing) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+                }
+                TextButton(onClick = ::save) { Text(stringResource(R.string.theme_save)) }
+            },
         )
         // live preview stays on top while scrolling the controls; while typing, the real keyboard is the preview
-        if (!WindowInsets.isImeVisible)
-            ThemePreview(theme, preview, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
+        if (!WindowInsets.isImeVisible) Box {
+            ThemePreview(if (comparing) original else theme, preview, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
                 .aspectRatio(ThemeImage.ASPECT).clip(RoundedCornerShape(18.dp)), animate = true)
+            if (comparing) Text(stringResource(R.string.theme_original), style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.padding(start = 26.dp, top = 14.dp)
+                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp))
+        }
+        if (!WindowInsets.isImeVisible) Text(stringResource(R.string.theme_tap_preview), style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterHorizontally))
 
         // try it: while the editor is open, the real keyboard wears the edited theme, with its effect and sound
         var tryText by remember { mutableStateOf("") }
@@ -192,11 +238,72 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
             if (onScreen) showLive()
         }
 
+        // tabs keep each part short, with the preview always in view
+        val tabs = listOf(R.string.theme_tab_quick, R.string.theme_background, R.string.theme_keys,
+            R.string.theme_tab_text, R.string.theme_tab_motion)
+        androidx.compose.material3.PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 12.dp,
+            containerColor = MaterialTheme.colorScheme.background) {
+            tabs.forEachIndexed { i, res ->
+                androidx.compose.material3.Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(res)) },
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
         Column(Modifier.verticalScroll(rememberScrollState())) {
+          if (tab == 0) {
             OutlinedTextField(theme.name, { theme = theme.copy(name = it.take(40)) },
                 label = { Text(stringResource(R.string.theme_name)) }, singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
 
+            // shuffle: random good-looking colors and shapes, one tap at a time (undo goes back)
+            KeyhavenCard {
+                Row(Modifier.fillMaxWidth().clickable { theme = ThemeColorTools.shuffle(theme) }.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_kh_shuffle), null, tint = MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        Text(stringResource(R.string.theme_shuffle), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.theme_shuffle_detail), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+
+            // a full matching set from one color
+            KeyhavenSectionLabel(stringResource(R.string.theme_match))
+            Text(stringResource(R.string.theme_match_detail), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 28.dp, vertical = 2.dp))
+            KeyhavenCard {
+                var darkSet by remember { mutableStateOf(!ThemeColorTools.isLight(theme.bg)) }
+                ChipRow(listOf("dark" to stringResource(R.string.home_dark_look), "light" to stringResource(R.string.home_light_look)),
+                    if (darkSet) "dark" else "light") {
+                    darkSet = it == "dark"
+                    theme = ThemeColorTools.matchAccent(theme, theme.accent, darkSet)
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MATCH_ACCENTS.forEach { c ->
+                        Box(Modifier.size(40.dp).clip(CircleShape).background(Color(c))
+                            .border(if (c == theme.accent) 3.dp else 1.dp,
+                                if (c == theme.accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
+                            .clickable { theme = ThemeColorTools.matchAccent(theme, c, darkSet) })
+                    }
+                }
+            }
+
+            // colors that suit the background picture
+            if (theme.bgType == KeyhavenTheme.BG_IMAGE && preview != null) KeyhavenCard {
+                Row(Modifier.fillMaxWidth().clickable { preview?.let { theme = ThemeColorTools.fromPicture(theme, it) } }.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_settings_appearance), null, tint = MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        Text(stringResource(R.string.theme_from_picture), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.theme_from_picture_detail), style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+          }
+          if (tab == 1) {
             KeyhavenSectionLabel(stringResource(R.string.theme_background))
             KeyhavenCard {
                 ChipRow(listOf(
@@ -229,6 +336,12 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
                 }
             }
 
+            // a picture: offer its colors right here too
+            if (theme.bgType == KeyhavenTheme.BG_IMAGE && preview != null)
+                TextButton(onClick = { preview?.let { theme = ThemeColorTools.fromPicture(theme, it) } },
+                    modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.theme_from_picture)) }
+          }
+          if (tab == 2) {
             KeyhavenSectionLabel(stringResource(R.string.theme_keys))
             KeyhavenCard {
                 ChipRow(listOf(
@@ -263,6 +376,8 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
                 SliderRow(stringResource(R.string.theme_gap_y), theme.gapY / 3f) { theme = theme.copy(gapY = it * 3f) }
             }
 
+          }
+          if (tab == 3) {
             KeyhavenSectionLabel(stringResource(R.string.theme_text_and_accent))
             KeyhavenCard {
                 ColorRow(stringResource(R.string.theme_color_text), theme.text) { colorDialog = "text" to theme.text }
@@ -282,6 +397,8 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
                 ColorRow(stringResource(R.string.theme_color_accent), theme.accent) { colorDialog = "accent" to theme.accent }
             }
 
+          }
+          if (tab == 4) {
             KeyhavenSectionLabel(stringResource(R.string.theme_animation))
             Text(stringResource(R.string.theme_animation_detail), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 28.dp, vertical = 2.dp))
@@ -303,6 +420,7 @@ fun ThemeEditorScreen(editArg: String, onClickBack: () -> Unit) {
                     if (it.isNotEmpty()) SoundPacks.preview(ctx, it)
                 }
             }
+          }
 
             Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = ::save) { Text(stringResource(R.string.theme_save_and_use)) }
