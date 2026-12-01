@@ -41,6 +41,11 @@ class ThemeAnimation(private val kind: String, private val color: Int, private v
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val spritePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val curtainPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val foamMatrix = android.graphics.Matrix()
+    // white patches with gaps, repeated along the wave crests
+    private val foamShader = LinearGradient(0f, 0f, 90f, 0f, intArrayOf(0x00FFFFFF, 0x00FFFFFF, 0xFFFFFFFF.toInt(), 0x00FFFFFF),
+        floatArrayOf(0f, 0.45f, 0.75f, 1f), Shader.TileMode.MIRROR)
     private val path = Path()
     private val rect = RectF()
     private var particles: List<Particle> = emptyList()
@@ -57,11 +62,15 @@ class ThemeAnimation(private val kind: String, private val color: Int, private v
             Particle(rnd.nextFloat() * w, rnd.nextFloat() * h, rnd.nextFloat(), rnd.nextFloat() * 2 * PI.toFloat(), rnd.nextFloat())
         }
         bandShaders = when (kind) {
-            AURORA -> List(3) { band ->
-                val baseY = h * (0.22f + band * 0.17f)
-                val c = if (band == 1) hueShift(color, 50f) else if (band == 2) hueShift(color, -30f) else color
-                LinearGradient(0f, baseY - h * 0.1f, 0f, baseY + h * 0.38f,
-                    intArrayOf(withAlpha(c, 0), withAlpha(c, 120), withAlpha(c, 0)), floatArrayOf(0f, 0.25f, 1f), Shader.TileMode.CLAMP)
+            // each wave layer: lit water at the crest fading to deep water, nearer layers deeper and richer
+            WAVES -> List(5) { layer ->
+                val horizon = h * 0.36f
+                val top = horizon + (h - horizon) * (layer / 5f) * 0.92f
+                val deep = mix(0xFF04101A.toInt(), color, 0.12f)
+                val lit = mix(deep, color, 0.3f - layer * 0.035f)
+                LinearGradient(0f, top - 6f, 0f, h.toFloat(),
+                    intArrayOf(withAlpha(lit, 240), withAlpha(mix(lit, deep, 0.7f), 250), withAlpha(deep, 255)),
+                    floatArrayOf(0f, 0.18f, 1f), Shader.TileMode.CLAMP)
             }
             else -> emptyList()
         }
@@ -69,8 +78,8 @@ class ThemeAnimation(private val kind: String, private val color: Int, private v
 
     private fun count() = when (kind) {
         SNOW -> 70; STARS -> 80; RAIN -> 80; BUBBLES -> 22; FIREFLIES -> 28
-        SAKURA -> 30; MATRIX -> 34; EMBERS -> 46; HEARTS -> 18; FLOW -> 0
-        GALAXY -> 140; LEAVES -> 22; STORM -> 90; GRID -> 0; BALLOONS -> 14; else -> 0
+        SAKURA -> 30; MATRIX -> 34; EMBERS -> 55; HEARTS -> 18; FLOW -> 0
+        GALAXY -> 140; LEAVES -> 22; STORM -> 90; GRID -> 0; BALLOONS -> 14; AURORA -> 60; WAVES -> 24; else -> 0
     }
 
     private fun tint(c: Int) = tints.getOrPut(c or 0xFF000000.toInt()) { PorterDuffColorFilter(c or 0xFF000000.toInt(), PorterDuff.Mode.SRC_IN) }
@@ -203,29 +212,41 @@ class ThemeAnimation(private val kind: String, private val color: Int, private v
                 canvas.restore()
             }
             AURORA -> {
-                // curtains of light waving slowly across the sky, gently brightening and dimming
-                bandShaders.forEachIndexed { band, shader ->
-                    path.reset()
-                    val baseY = h * (0.22f + band * 0.17f)
-                    val amp = h * 0.07f
-                    val speed = 0.25f + band * 0.1f
-                    path.moveTo(0f, baseY)
-                    var x = 0f
-                    val step = w / 28f
-                    while (x <= w + step) {
-                        val k = x / w
-                        path.lineTo(x, baseY + sin(k * 5f + t * speed + band) * amp + sin(k * 11f - t * speed * 1.7f) * amp * 0.3f)
-                        x += step
-                    }
-                    path.lineTo(w.toFloat(), baseY + h * 0.4f)
-                    path.lineTo(0f, baseY + h * 0.4f)
-                    path.close()
-                    paint.shader = shader
-                    paint.alpha = (170 + 85 * sin(t * 0.4f + band * 2f)).toInt()
-                    canvas.drawPath(path, paint)
+                // faint stars behind
+                particles.forEach { p ->
+                    val tw = 0.4f + 0.6f * abs(sin(t * (0.5f + p.r) + p.phase))
+                    paint.color = withAlpha(0xFFFFFFFF.toInt(), (40 + 110 * p.z * tw).toInt())
+                    canvas.drawCircle(p.x, p.y * 0.8f, (0.4f + 0.9f * p.z) * density, paint)
                 }
-                paint.shader = null
-                paint.alpha = 255
+                // curtains of light: many soft vertical rays hanging from a slowly waving line, brightest at the bottom
+                // edge like real northern lights, rippling and pulsing along their length
+                for (layer in 0 until 2) {
+                    val c = if (layer == 0) color else hueShift(color, 70f)
+                    curtainPaint.colorFilter = tint(c)
+                    val n = 110
+                    val sw = w / n.toFloat() * 2.2f
+                    for (i in 0..n) {
+                        val k = i / n.toFloat()
+                        val x = k * w
+                        val bottom = h * (0.5f + layer * 0.1f) +
+                            sin(k * 3.1f + t * 0.21f + layer * 1.7f) * h * 0.11f +
+                            sin(k * 7.7f - t * 0.33f + layer) * h * 0.04f
+                        val length = h * (0.38f + 0.24f * (0.5f + 0.5f * sin(k * 4.3f + t * 0.27f + layer * 2.3f)))
+                        // bright and dim rays drifting along the curtain, and the whole curtain breathing
+                        val rays = 0.5f + 0.5f * sin(k * 37f + t * 1.1f + layer * 3f)
+                        val folds = 0.5f + 0.5f * sin(k * 9.5f - t * 0.6f + layer)
+                        val breathe = 0.7f + 0.3f * sin(t * 0.35f + layer * 2f)
+                        val a = (0.25f + 0.75f * rays * folds) * breathe * (if (layer == 0) 1f else 0.75f)
+                        curtainPaint.alpha = (215 * a).toInt().coerceIn(0, 255)
+                        rect.set(x - sw / 2, bottom - length, x + sw / 2, bottom)
+                        canvas.drawBitmap(curtainSprite, null, rect, curtainPaint)
+                    }
+                }
+                // a soft glow under the curtains lighting up the sky
+                for (g in 0 until 3) {
+                    val gx = w * (0.2f + 0.3f * g) + sin(t * 0.15f + g) * w * 0.08f
+                    light(canvas, gx, h * 0.5f, w * 0.28f, color, 45)
+                }
             }
             MATRIX -> {
                 // columns of falling characters, brightest at the front; kept faint so the keys stay easy to read
@@ -246,16 +267,32 @@ class ThemeAnimation(private val kind: String, private val color: Int, private v
                 }
                 paint.typeface = null
             }
-            EMBERS -> particles.forEach { p ->
-                // glowing sparks rising from a fire below, flickering and cooling as they go
-                val travel = h + 20 * density
-                val y = h + 10 * density - wrap(p.y + t * (24 + 40 * p.z) * density, travel)
-                val x = p.x + sin(t * (1.0f + p.r) + p.phase) * (6 + 10 * p.z) * density
-                val life = ((h - y) / travel).coerceIn(0f, 1f)
-                val flicker = 0.75f + 0.25f * sin(t * 13f + p.phase * 5f)
-                val r = (1.2f + 2.4f * p.z) * density
-                val c = mix(0xFFFFE08A.toInt(), color, life)
-                light(canvas, x, y, r * 4f, c, (220 * (1 - life) * flicker).toInt())
+            EMBERS -> {
+                // firelight from below, flickering
+                val fl = 0.8f + 0.12f * sin(t * 9f) + 0.08f * sin(t * 23f + 1f)
+                light(canvas, w * 0.5f, h * 1.08f, w * 0.75f, color, (150 * fl).toInt())
+                light(canvas, w * 0.3f, h * 1.02f, w * 0.35f, 0xFFFFB347.toInt(), (110 * fl).toInt())
+                light(canvas, w * 0.72f, h * 1.04f, w * 0.38f, 0xFFFF7A2E.toInt(), (110 * (1.8f - fl)).toInt())
+                // glowing sparks rising and swirling, with a short trail, cooling from yellow to deep orange
+                paint.strokeCap = Paint.Cap.ROUND
+                particles.forEach { p ->
+                    val travel = h + 20 * density
+                    val rise = (30 + 55 * p.z) * density
+                    val y = h + 10 * density - wrap(p.y + t * rise, travel)
+                    val swirl = sin(t * (1.2f + p.r) + p.phase) * (8 + 14 * p.z) * density
+                    val x = p.x + swirl
+                    val life = ((h - y) / travel).coerceIn(0f, 1f)
+                    val flicker = 0.7f + 0.3f * sin(t * 13f + p.phase * 5f)
+                    val bright = (1 - life) * (1 - life) * flicker
+                    val c = mix(0xFFFFE9A0.toInt(), color, life * 1.2f)
+                    val r = (1.6f + 2.8f * p.z) * density
+                    paint.strokeWidth = r * 0.7f
+                    paint.color = withAlpha(c, (200 * bright).toInt())
+                    val dx = cos(t * (1.2f + p.r) + p.phase) * (8 + 14 * p.z) * density * 0.05f
+                    canvas.drawLine(x, y, x - dx * 6, y + r * 3.5f, paint)
+                    light(canvas, x, y, r * 3.5f, c, (255 * bright).toInt())
+                }
+                paint.strokeCap = Paint.Cap.BUTT
             }
             HEARTS -> particles.forEach { p ->
                 // hearts floating up and swaying, softly glowing
@@ -377,32 +414,69 @@ class ThemeAnimation(private val kind: String, private val color: Int, private v
                 canvas.drawCircle(x - r * 0.35f, y - r * 0.45f, r * 0.22f, paint)
             }
             WAVES -> {
-                // layers of waves rolling along the bottom, the front one with a light crest
-                for (layer in 0 until 3) {
+                // a moonlit sea: glowing moon, layers of waves with depth, foam on the crests and a shimmering reflection
+                val moonX = w * 0.76f; val moonY = h * 0.16f
+                light(canvas, moonX, moonY, h * 0.42f, 0xFFFFFFFF.toInt(), 40)
+                light(canvas, moonX, moonY, h * 0.12f, 0xFFFFF6D8.toInt(), 230)
+                val horizon = h * 0.36f
+                for (layer in 0 until 5) {
+                    val baseY = horizon + (h - horizon) * (layer / 5f) * 0.92f + h * 0.02f
+                    val amp = (2.2f + layer * 1.6f) * density
+                    val waveLen = w / (5.5f - layer * 0.7f)
+                    val speed = (14f + layer * 10f) * density * (if (layer % 2 == 0) 1 else -1)
                     path.reset()
-                    val baseY = h * (0.55f + layer * 0.14f)
-                    val amp = (4f + layer * 2.5f) * density
-                    val speed = 0.5f + layer * 0.3f
-                    val dir = if (layer % 2 == 0) 1 else -1
-                    path.moveTo(0f, h.toFloat())
-                    var x = 0f
-                    val step = w / 36f
+                    path.moveTo(-2f, h.toFloat())
+                    var x = -2f
+                    val step = w / 60f
+                    var lastY = 0f
                     while (x <= w + step) {
-                        val k = x / w * (3f + layer) * PI.toFloat()
-                        path.lineTo(x, baseY + sin(k + t * speed * dir) * amp + sin(k * 2.3f - t * speed * 0.7f) * amp * 0.25f)
+                        val ph = (x + t * speed) / waveLen * 2 * PI.toFloat()
+                        // sharper crests and wider troughs, like real waves
+                        val y = baseY - amp * (sin(ph) + 0.35f * sin(2 * ph + 0.6f) + 0.15f * sin(x / w * 9f - t * 0.8f + layer))
+                        if (x <= -2f) path.lineTo(x, y) else path.lineTo(x, y)
+                        lastY = y
                         x += step
                     }
-                    path.lineTo(w.toFloat(), h.toFloat())
+                    path.lineTo(w + 2f, h.toFloat())
                     path.close()
-                    paint.color = withAlpha(if (layer == 1) hueShift(color, -25f) else color, 45 + layer * 25)
+                    paint.shader = bandShaders.getOrNull(layer)
                     canvas.drawPath(path, paint)
-                    if (layer == 2) {
-                        paint.style = Paint.Style.STROKE
-                        paint.strokeWidth = 1.2f * density
-                        paint.color = withAlpha(0xFFFFFFFF.toInt(), 70)
-                        canvas.drawPath(path, paint)
-                        paint.style = Paint.Style.FILL
-                    }
+                    paint.shader = null
+                    // foam along the crest
+                    // foam in patches along the crest, drifting with the wave, so only parts of it catch the light
+                    foamMatrix.setTranslate(t * speed * 0.6f + layer * 37f, 0f)
+                    foamShader.setLocalMatrix(foamMatrix)
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = (1f + layer * 0.45f) * density
+                    paint.shader = foamShader
+                    paint.alpha = 70 + layer * 30
+                    canvas.drawPath(path, paint)
+                    paint.shader = null
+                    paint.alpha = 255
+                    paint.style = Paint.Style.FILL
+                    if (lastY < 0) break
+                }
+                // moonlight on the water: short glinting streaks under the moon
+                // a narrow column of small glints that widens toward you and twinkles
+                paint.strokeCap = Paint.Cap.ROUND
+                for (r in 0 until 40) {
+                    val d = (r + 0.5f) / 40f
+                    val y = horizon + (h - horizon) * d
+                    val spread = w * (0.015f + 0.06f * d)
+                    val flicker = sin(t * (2.5f + (r % 5) * 0.7f) + r * 1.9f)
+                    if (flicker < 0.1f) continue
+                    val cx = moonX + sin(r * 12.9898f) * spread
+                    val len = (2.5f + 6f * d) * density * flicker
+                    paint.strokeWidth = (0.7f + 0.8f * d) * density
+                    paint.color = withAlpha(0xFFFFF6D8.toInt(), (180 * flicker * (1f - d * 0.6f)).toInt())
+                    canvas.drawLine(cx - len / 2, y, cx + len / 2, y, paint)
+                }
+                paint.strokeCap = Paint.Cap.BUTT
+                // sparkles on the near waves
+                particles.forEach { p ->
+                    val tw = sin(t * (2f + 2f * p.r) + p.phase)
+                    if (tw > 0.75f) light(canvas, p.x, horizon + (h - horizon) * (0.3f + 0.7f * p.z), (2f + 2f * p.z) * density,
+                        0xFFFFFFFF.toInt(), (255 * (tw - 0.75f) * 4).toInt())
                 }
             }
         }
@@ -457,6 +531,17 @@ class ThemeAnimation(private val kind: String, private val color: Int, private v
         const val BALLOONS = "balloons"
         private val BALLOON_COLORS = intArrayOf(0xFFFF5C8A.toInt(), 0xFFFFC145.toInt(), 0xFF4DD4FF.toInt(), 0xFF8B7CFF.toInt(), 0xFF5EE38F.toInt())
         private const val MATRIX_CHARS = "01アイウエオカキクケコサシスセソ<>{}=+*#"
+
+        /** one aurora ray: clear at the top, glowing toward the bottom edge, then fading out just below it */
+        val curtainSprite: android.graphics.Bitmap by lazy {
+            android.graphics.Bitmap.createBitmap(8, 128, android.graphics.Bitmap.Config.ARGB_8888).also { b ->
+                val p = Paint()
+                p.shader = LinearGradient(0f, 0f, 0f, 128f,
+                    intArrayOf(0x00FFFFFF, 0x26FFFFFF, 0x80FFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0x00FFFFFF),
+                    floatArrayOf(0f, 0.35f, 0.75f, 0.92f, 1f), Shader.TileMode.CLAMP)
+                android.graphics.Canvas(b).drawRect(0f, 0f, 8f, 128f, p)
+            }
+        }
 
         val KINDS = listOf(NONE to R.string.anim_none, SNOW to R.string.anim_snow, STARS to R.string.anim_stars,
             RAIN to R.string.anim_rain, BUBBLES to R.string.anim_bubbles, FIREFLIES to R.string.anim_fireflies,
