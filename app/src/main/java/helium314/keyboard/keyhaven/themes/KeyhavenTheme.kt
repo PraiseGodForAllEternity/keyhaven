@@ -291,6 +291,23 @@ object KeyhavenThemes {
         KeyhavenTheme("ocean_waves", "Ocean Waves", KeyhavenTheme.BG_GRADIENT, c("#0f2027"), c("#2c5364"), 270,
             key = w(0x1f), accent = c("#4fd1c5"), text = c("#e6fffa"), radiusDp = 14f, effect = "bubbles",
             sound = "drop", animation = "waves"),
+        KeyhavenTheme("galaxy", "Galaxy", KeyhavenTheme.BG_GRADIENT, c("#05030f"), c("#1a0b3b"), 270,
+            key = w(0x14), accent = c("#b388ff"), text = c("#f3ecff"), radiusDp = 12f,
+            keyStyle = KeyhavenTheme.STYLE_GLOW, lineColor = c("#7c4dff"), glowStrength = 0.8f, effect = "stars", sound = "kalimba",
+            animation = "galaxy"),
+        KeyhavenTheme("autumn", "Autumn Leaves", KeyhavenTheme.BG_GRADIENT, c("#3b2314"), c("#6b3a1e"), 270,
+            key = w(0x1f), accent = c("#f4a261"), text = c("#fff3e6"), radiusDp = 12f, effect = "petals", sound = "wood",
+            font = "patrickhand", animation = "leaves"),
+        KeyhavenTheme("thunderstorm", "Thunderstorm", KeyhavenTheme.BG_GRADIENT, c("#141a24"), c("#2b3645"), 270,
+            key = w(0x1a), accent = c("#9ad1ff"), text = c("#eef4fb"), radiusDp = 8f, effect = "zap", sound = "soft",
+            animation = "storm"),
+        KeyhavenTheme("retro_grid", "Retro Grid", KeyhavenTheme.BG_GRADIENT, c("#12002b"), c("#3d0a4f"), 270,
+            key = c("#1b0638"), keyAlpha = 0xB3, accent = c("#ff2fd6"), text = c("#7df9ff"), radiusDp = 4f,
+            keyStyle = KeyhavenTheme.STYLE_GLOW, lineColor = c("#ff2fd6"), effect = "shockwave", sound = "scifi",
+            font = "audiowide", animation = "grid"),
+        KeyhavenTheme("balloons", "Party Balloons", KeyhavenTheme.BG_GRADIENT, c("#fff1f6"), c("#e8f6ff"), 270,
+            key = w(0xB3), accent = c("#ff5c8a"), text = c("#3a2440"), radiusDp = 18f, effect = "confetti", sound = "popcorn",
+            font = "fredoka", border = "keycap", animation = "balloons"),
     ) }
 
     /** gallery groups: a title and the theme ids in it */
@@ -303,7 +320,8 @@ object KeyhavenThemes {
         R.string.themes_cat_keycaps to listOf("rose", "botanical", "laser", "miami", "dolch"),
         R.string.themes_cat_seasonal to listOf("winter", "spooky", "spring", "summer"),
         R.string.themes_cat_animated to listOf("snowfall", "starry", "rainy", "bubbles", "fireflies", "lava",
-            "sakura", "northern_lights", "digital_rain", "campfire", "love", "ocean_waves"),
+            "sakura", "northern_lights", "digital_rain", "campfire", "love", "ocean_waves",
+            "galaxy", "autumn", "thunderstorm", "retro_grid", "balloons"),
     )
 
     fun userThemes(prefs: SharedPreferences): List<KeyhavenTheme> =

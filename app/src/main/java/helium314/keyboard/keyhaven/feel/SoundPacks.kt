@@ -20,7 +20,9 @@ object SoundPacks {
     const val PREF = "keyhaven_sound_pack"
     const val SYSTEM = "system"
 
-    data class Pack(val id: String, val nameRes: Int, val key: Int, val space: Int, val delete: Int, val enter: Int)
+    /** [melodic] packs play letters at different notes of a pentatonic scale, so typing sounds like a tune */
+    data class Pack(val id: String, val nameRes: Int, val key: Int, val space: Int, val delete: Int, val enter: Int,
+                    val melodic: Boolean = false)
 
     val PACKS = listOf(
         Pack("mechanical", R.string.sound_mechanical, R.raw.kh_mech_key, R.raw.kh_mech_space, R.raw.kh_mech_del, R.raw.kh_mech_enter),
@@ -33,6 +35,11 @@ object SoundPacks {
         Pack("wood", R.string.sound_wood, R.raw.kh_wood_key, R.raw.kh_wood_space, R.raw.kh_wood_del, R.raw.kh_wood_enter),
         Pack("crystal", R.string.sound_crystal, R.raw.kh_crystal_key, R.raw.kh_crystal_space, R.raw.kh_crystal_del, R.raw.kh_crystal_enter),
         Pack("drop", R.string.sound_drop, R.raw.kh_drop_key, R.raw.kh_drop_space, R.raw.kh_drop_del, R.raw.kh_drop_enter),
+        Pack("piano", R.string.sound_piano, R.raw.kh_piano_key, R.raw.kh_piano_space, R.raw.kh_piano_del, R.raw.kh_piano_enter, melodic = true),
+        Pack("marimba", R.string.sound_marimba, R.raw.kh_marimba_key, R.raw.kh_marimba_space, R.raw.kh_marimba_del, R.raw.kh_marimba_enter, melodic = true),
+        Pack("kalimba", R.string.sound_kalimba, R.raw.kh_kalimba_key, R.raw.kh_kalimba_space, R.raw.kh_kalimba_del, R.raw.kh_kalimba_enter, melodic = true),
+        Pack("scifi", R.string.sound_scifi, R.raw.kh_scifi_key, R.raw.kh_scifi_space, R.raw.kh_scifi_del, R.raw.kh_scifi_enter),
+        Pack("popcorn", R.string.sound_popcorn, R.raw.kh_popcorn_key, R.raw.kh_popcorn_space, R.raw.kh_popcorn_del, R.raw.kh_popcorn_enter),
     )
 
     fun selected(prefs: SharedPreferences): String = prefs.getString(PREF, SYSTEM) ?: SYSTEM
@@ -52,7 +59,19 @@ object SoundPacks {
         }
     }
 
+    /** Key sounds on or off from the keyboard's own button; says which with a short message. */
+    fun toggleSound(context: Context) {
+        val prefs = context.prefs()
+        val on = !prefs.getBoolean(Settings.PREF_SOUND_ON, helium314.keyboard.latin.settings.Defaults.PREF_SOUND_ON)
+        prefs.edit { putBoolean(Settings.PREF_SOUND_ON, on) }
+        val muted = if (on) mutedReason(context) else null
+        android.widget.Toast.makeText(context, muted ?: if (on) R.string.sound_now_on else R.string.sound_now_off,
+            android.widget.Toast.LENGTH_SHORT).show()
+    }
+
     private var pool: SoundPool? = null
+    private var melodic = false
+    private val PENTATONIC = floatArrayOf(1f, 1.125f, 1.25f, 1.5f, 1.6667f, 2f, 0.75f, 0.8333f)
     private var loadedPack: String? = null
     /** sound ids in the pool: key, space, delete, enter */
     private var ids = IntArray(4)
@@ -68,6 +87,7 @@ object SoundPacks {
         ids = intArrayOf(pack.key, pack.space, pack.delete, pack.enter).map { p.load(context, it, 1) }.toIntArray()
         pool = p
         loadedPack = packId
+        melodic = pack.melodic
         return true
     }
 
@@ -102,7 +122,9 @@ object SoundPacks {
         val p = pool ?: return false
         val id = ids[slot(code)]
         if (id == 0) return false
-        p.play(id, volume, volume, 1, 0, 1f)
+        // melodic packs: each letter gets its own note (pentatonic, so any mix sounds pleasant)
+        val rate = if (melodic && slot(code) == 0) PENTATONIC[((code % PENTATONIC.size) + PENTATONIC.size) % PENTATONIC.size] else 1f
+        p.play(id, volume, volume, 1, 0, rate)
         return true
     }
 

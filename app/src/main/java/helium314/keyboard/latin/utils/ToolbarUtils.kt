@@ -58,6 +58,7 @@ private fun setToolbarButtonActivatedState(button: ImageButton) {
         AUTOCORRECT -> Settings.getValues().mAutoCorrectionEnabledPerUserSettings
         BACKGROUND_GATHERING -> useBackgroundGathering
         CODE -> helium314.keyboard.keyhaven.code.CodeMode.isOn(button.context.prefs()) // Keyhaven
+        SOUND -> button.context.prefs().getBoolean(Settings.PREF_SOUND_ON, Defaults.PREF_SOUND_ON) // Keyhaven
         else -> true
     }
 }
@@ -99,6 +100,7 @@ fun getCodeForToolbarKey(key: ToolbarKey) = Settings.getInstance().getCustomTool
     GIF -> KeyCode.GIF
     CODE -> KeyCode.CODE_MODE
     SNIPPETS -> KeyCode.SNIPPETS
+    SOUND -> KeyCode.SOUND_TOGGLE
 }
 
 fun getCodeForToolbarKeyLongClick(key: ToolbarKey) = Settings.getInstance().getCustomToolbarLongpressCode(key) ?: when (key) {
@@ -126,7 +128,7 @@ enum class ToolbarKey {
     VOICE, CLIPBOARD, NUMPAD, DPAD, UNDO, REDO, SETTINGS, SELECT_ALL, SELECT_WORD, COPY, CUT, PASTE, ONE_HANDED, FLOATING, SPLIT,
     INCOGNITO, AUTOCORRECT, CLEAR_CLIPBOARD, CLOSE_HISTORY, EMOJI, LEFT, RIGHT, UP, DOWN, WORD_LEFT, WORD_RIGHT,
     PAGE_UP, PAGE_DOWN, FULL_LEFT, FULL_RIGHT, PAGE_START, PAGE_END, BACKGROUND_GATHERING,
-    GIF, CODE, SNIPPETS, // Keyhaven
+    GIF, CODE, SNIPPETS, SOUND, // Keyhaven
 }
 
 enum class ToolbarMode {

@@ -28,6 +28,9 @@
     <string name="code_mode_on">Code mode on: Esc, Tab, Ctrl, arrows and symbols. Autocorrect off.</string>
     <string name="code_mode_off">Code mode off</string>
     <string name="snippets">Snippets</string>
+    <string name="sound">Key sounds</string>
+    <string name="sound_now_on">Key sounds on</string>
+    <string name="sound_now_off">Key sounds off</string>
     <!-- Sounds and effects -->
     <string name="feel_title">Sounds and effects</string>
     <string name="feel_detail">Key press sounds and animations</string>
@@ -49,6 +52,11 @@
     <string name="effect_rainbow">Rainbow ring</string>
     <string name="effect_zap">Lightning</string>
     <string name="effect_bubbles">Bubbles</string>
+    <string name="effect_stars">Stars</string>
+    <string name="effect_snow">Snowflakes</string>
+    <string name="effect_shockwave">Shockwave</string>
+    <string name="effect_petals">Petals</string>
+    <string name="effect_notes">Music notes</string>
     <string name="sound_system">Phone\'s own clicks</string>
     <string name="sound_mechanical">Mechanical</string>
     <string name="sound_typewriter">Typewriter</string>
@@ -60,6 +68,11 @@
     <string name="sound_wood">Wood block</string>
     <string name="sound_crystal">Crystal chime</string>
     <string name="sound_drop">Water drop</string>
+    <string name="sound_piano">Piano</string>
+    <string name="sound_marimba">Marimba</string>
+    <string name="sound_kalimba">Kalimba</string>
+    <string name="sound_scifi">Sci-fi</string>
+    <string name="sound_popcorn">Popcorn</string>
     <string name="theme_feel">Effect and sound</string>
     <string name="theme_feel_keep">Keep mine</string>
     <!-- Themes -->
@@ -90,6 +103,11 @@
     <string name="anim_embers">Embers</string>
     <string name="anim_hearts">Hearts</string>
     <string name="anim_waves">Waves</string>
+    <string name="anim_galaxy">Galaxy</string>
+    <string name="anim_leaves">Autumn leaves</string>
+    <string name="anim_storm">Thunderstorm</string>
+    <string name="anim_grid">Retro grid</string>
+    <string name="anim_balloons">Balloons</string>
     <string name="theme_share">Share</string>
     <string name="theme_save_file">Save file</string>
     <string name="theme_saved_file">Theme saved</string>

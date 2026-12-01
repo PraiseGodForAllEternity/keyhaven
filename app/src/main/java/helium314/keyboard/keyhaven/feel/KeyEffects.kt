@@ -99,12 +99,137 @@ class KeyEffects(private val view: View) {
                 RAINBOW -> rainbowRing(canvas, a, p)
                 ZAP -> zap(canvas, a, p)
                 BUBBLES -> bubbles(canvas, a, p)
+                STARS -> stars(canvas, a, p)
+                SNOW -> snow(canvas, a, p)
+                SHOCKWAVE -> shockwave(canvas, a, p)
+                PETALS -> petals(canvas, a, p)
+                NOTES -> notes(canvas, a, p)
             }
         }
         if (active.isNotEmpty()) view.postInvalidateOnAnimation()
     }
 
     // ---- easing: everything starts fast and settles gently, and fades out instead of stopping ----
+
+    /** little twinkling stars bursting out and fading */
+    private fun stars(canvas: Canvas, a: Active, p: Float) {
+        val rnd = Random(a.seed)
+        val f = fade(p, 0.4f)
+        paint.style = Paint.Style.FILL
+        repeat(7) {
+            val angle = rnd.nextFloat() * 2 * PI.toFloat()
+            val d = max(a.rect.width(), a.rect.height()) * (0.3f + 0.8f * rnd.nextFloat()) * easeOut(p)
+            val x = a.rect.centerX() + cos(angle) * d
+            val y = a.rect.centerY() + sin(angle) * d * 0.8f
+            val twinkle = 0.6f + 0.4f * sin(p * 25f + it)
+            val s = (3f + 3f * rnd.nextFloat()) * density * twinkle
+            light(canvas, x, y, s * 3f, a.color, 0.5f * f)
+            star(x, y, s, p * 180f + it * 40f)
+            paint.color = a.color
+            paint.alpha = a255(f)
+            canvas.drawPath(path, paint)
+        }
+    }
+
+    private fun star(cx: Float, cy: Float, s: Float, rotation: Float) {
+        path.reset()
+        for (i in 0 until 10) {
+            val r = if (i % 2 == 0) s else s * 0.42f
+            val ang = Math.toRadians((rotation + i * 36f - 90f).toDouble())
+            val x = cx + (cos(ang) * r).toFloat(); val y = cy + (sin(ang) * r).toFloat()
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+    }
+
+    /** snowflakes drifting down from the key */
+    private fun snow(canvas: Canvas, a: Active, p: Float) {
+        val rnd = Random(a.seed)
+        val f = fade(p, 0.45f)
+        paint.style = Paint.Style.STROKE
+        paint.strokeCap = Paint.Cap.ROUND
+        repeat(5) {
+            val x = a.rect.left + a.rect.width() * rnd.nextFloat() + sin(p * 6f + it * 2f) * 5 * density
+            val y = a.rect.top + a.rect.height() * (0.2f + 1.0f * easeOut(p) * (0.6f + 0.4f * rnd.nextFloat()))
+            val s = (3f + 2.5f * rnd.nextFloat()) * density
+            paint.strokeWidth = 1.2f * density
+            paint.color = a.color
+            paint.alpha = a255(f)
+            val rot = p * 90f + it * 30f
+            for (k in 0 until 3) {
+                val ang = Math.toRadians((rot + k * 60f).toDouble())
+                val dx = (cos(ang) * s).toFloat(); val dy = (sin(ang) * s).toFloat()
+                canvas.drawLine(x - dx, y - dy, x + dx, y + dy, paint)
+            }
+        }
+        paint.strokeCap = Paint.Cap.BUTT
+    }
+
+    /** two rings rushing outward, like a shockwave */
+    private fun shockwave(canvas: Canvas, a: Active, p: Float) {
+        paint.style = Paint.Style.STROKE
+        val reach = max(a.rect.width(), a.rect.height()) * 1.3f
+        for (k in 0 until 2) {
+            val q = ((p - k * 0.18f) / (1 - k * 0.18f)).coerceIn(0f, 1f)
+            if (q <= 0f) continue
+            paint.strokeWidth = (4f - 2.5f * q) * density
+            paint.color = a.color
+            paint.alpha = a255(0.9f * (1 - q) * (1 - q))
+            canvas.drawCircle(a.rect.centerX(), a.rect.centerY(), reach * easeOut(q), paint)
+        }
+        light(canvas, a.rect.centerX(), a.rect.centerY(), a.rect.width() * 0.8f, a.color, 0.4f * fade(p, 0.1f))
+    }
+
+    /** petals floating off the key and turning */
+    private fun petals(canvas: Canvas, a: Active, p: Float) {
+        val rnd = Random(a.seed)
+        val f = fade(p, 0.45f)
+        paint.style = Paint.Style.FILL
+        repeat(5) {
+            val angle = -PI.toFloat() * (0.15f + 0.7f * rnd.nextFloat())
+            val d = max(a.rect.width(), a.rect.height()) * (0.4f + 0.7f * rnd.nextFloat()) * easeOut(p)
+            val x = a.rect.centerX() + cos(angle) * d + sin(p * 7f + it) * 4 * density
+            val y = a.rect.centerY() + sin(angle) * d + 25 * density * p * p
+            val s = (3f + 2.5f * rnd.nextFloat()) * density
+            paint.color = a.color
+            paint.alpha = a255(0.95f * f)
+            canvas.save()
+            canvas.translate(x, y)
+            canvas.rotate(p * 300f + it * 70f)
+            canvas.scale(0.4f + 0.6f * kotlin.math.abs(cos(p * 9f + it)), 1f)
+            path.reset()
+            path.moveTo(0f, -s)
+            path.cubicTo(s * 0.9f, -s * 0.6f, s * 0.7f, s * 0.7f, 0f, s)
+            path.cubicTo(-s * 0.7f, s * 0.7f, -s * 0.9f, -s * 0.6f, 0f, -s)
+            canvas.drawPath(path, paint)
+            canvas.restore()
+        }
+    }
+
+    /** music notes floating up, swaying */
+    private fun notes(canvas: Canvas, a: Active, p: Float) {
+        val rnd = Random(a.seed)
+        val f = fade(p, 0.45f)
+        repeat(2) { i ->
+            val q = ((p - i * 0.15f) / (1 - i * 0.15f)).coerceIn(0f, 1f)
+            if (q <= 0f) return@repeat
+            val x = a.rect.centerX() + (if (i == 0) -1 else 1) * a.rect.width() * 0.25f + sin(q * 8f + i) * 4 * density
+            val y = a.rect.centerY() - a.rect.height() * 1.2f * easeOut(q)
+            val s = (4.5f + 1.5f * rnd.nextFloat()) * density * (if (q < 0.25f) easeOutBack(q / 0.25f) else 1f)
+            paint.color = a.color
+            paint.alpha = a255(f)
+            // note head, stem and flag
+            paint.style = Paint.Style.FILL
+            canvas.save()
+            canvas.rotate(-20f, x, y)
+            canvas.drawOval(x - s, y - s * 0.7f, x + s, y + s * 0.7f, paint)
+            canvas.restore()
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 1.4f * density
+            canvas.drawLine(x + s * 0.9f, y, x + s * 0.9f, y - s * 3.2f, paint)
+            canvas.drawLine(x + s * 0.9f, y - s * 3.2f, x + s * 2f, y - s * 2.4f, paint)
+        }
+    }
     private fun easeOut(p: Float) = 1 - (1 - p) * (1 - p) * (1 - p)
     private fun easeOutBack(p: Float): Float { val c = 1.7f; val q = p - 1; return 1 + (c + 1) * q * q * q + c * q * q }
     /** full strength for the first part, then a smooth fade */
@@ -357,12 +482,19 @@ class KeyEffects(private val view: View) {
         const val RAINBOW = "rainbow"
         const val ZAP = "zap"
         const val BUBBLES = "bubbles"
+        const val STARS = "stars"
+        const val SNOW = "snow"
+        const val SHOCKWAVE = "shockwave"
+        const val PETALS = "petals"
+        const val NOTES = "notes"
         const val DURATION_MS = 300f
         private const val MAX_ACTIVE = 10
 
         /** floating effects last longer so they can be seen; quick ones stay snappy for fast typing */
         fun durationOf(style: String) = when (style) {
-            HEARTS, CONFETTI -> 700f
+            HEARTS, CONFETTI, PETALS, NOTES, SNOW -> 700f
+            STARS -> 560f
+            SHOCKWAVE -> 420f
             FIRE, BUBBLES -> 620f
             SPARKS -> 480f
             RAINBOW, ZAP -> 380f
@@ -400,6 +532,11 @@ class KeyEffects(private val view: View) {
             Style(RAINBOW, R.string.effect_rainbow),
             Style(ZAP, R.string.effect_zap),
             Style(BUBBLES, R.string.effect_bubbles),
+            Style(STARS, R.string.effect_stars),
+            Style(SNOW, R.string.effect_snow),
+            Style(SHOCKWAVE, R.string.effect_shockwave),
+            Style(PETALS, R.string.effect_petals),
+            Style(NOTES, R.string.effect_notes),
         )
 
         fun selected(prefs: SharedPreferences): String = prefs.getString(PREF, NONE) ?: NONE

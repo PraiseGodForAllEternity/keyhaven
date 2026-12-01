@@ -69,7 +69,8 @@ class ThemeAnimation(private val kind: String, private val color: Int, private v
 
     private fun count() = when (kind) {
         SNOW -> 70; STARS -> 80; RAIN -> 80; BUBBLES -> 22; FIREFLIES -> 28
-        SAKURA -> 30; MATRIX -> 34; EMBERS -> 46; HEARTS -> 18; FLOW -> 0; else -> 0
+        SAKURA -> 30; MATRIX -> 34; EMBERS -> 46; HEARTS -> 18; FLOW -> 0
+        GALAXY -> 140; LEAVES -> 22; STORM -> 90; GRID -> 0; BALLOONS -> 14; else -> 0
     }
 
     private fun tint(c: Int) = tints.getOrPut(c or 0xFF000000.toInt()) { PorterDuffColorFilter(c or 0xFF000000.toInt(), PorterDuff.Mode.SRC_IN) }
@@ -271,6 +272,110 @@ class ThemeAnimation(private val kind: String, private val color: Int, private v
                 path.cubicTo(x + q * 0.7f, y - q * 1.4f, x + q * 1.6f, y - q * 0.2f, x, y + q)
                 canvas.drawPath(path, paint)
             }
+            GALAXY -> {
+                // a slowly turning spiral of stars around a soft glowing core
+                val cx = w * 0.5f; val cy = h * 0.5f
+                light(canvas, cx, cy, max(w, h) * 0.45f, color, 70)
+                light(canvas, cx, cy, max(w, h) * 0.2f, hueShift(color, 40f), 90)
+                particles.forEach { p ->
+                    val arm = if (p.phase > PI.toFloat()) PI.toFloat() else 0f
+                    val r = (0.08f + 0.9f * p.r) * max(w, h) * 0.55f
+                    val ang = arm + p.r * 5.5f + t * (0.08f + 0.12f * (1 - p.r)) + p.z * 0.6f
+                    val x = cx + cos(ang) * r
+                    val y = cy + sin(ang) * r * 0.55f
+                    val tw = 0.5f + 0.5f * sin(t * (1f + p.z) + p.phase * 3f)
+                    paint.color = withAlpha(if (p.z > 0.8f) hueShift(color, 30f) else 0xFFFFFFFF.toInt(), (90 + 150 * tw * (0.4f + 0.6f * p.z)).toInt())
+                    canvas.drawCircle(x, y, (0.5f + 1.4f * p.z) * density, paint)
+                }
+            }
+            LEAVES -> particles.forEach { p ->
+                // autumn leaves tumbling down and swinging side to side
+                val y = wrap(p.y + t * (18 + 26 * p.z) * density, h + 30 * density) - 15 * density
+                val swing = sin(t * (0.8f + 0.4f * p.r) + p.phase)
+                val x = wrap(p.x + swing * (16 + 18 * p.z) * density, w.toFloat())
+                val s = (4f + 4f * p.z) * density
+                val c = when ((p.phase * 10).toInt() % 3) { 0 -> 0xFFE76F2D.toInt(); 1 -> 0xFFD9A23B.toInt(); else -> 0xFFB5442C.toInt() }
+                paint.color = withAlpha(c, (160 + 90 * p.z).toInt())
+                canvas.save()
+                canvas.translate(x, y)
+                canvas.rotate(swing * 50f + p.phase * 57f)
+                canvas.scale(0.45f + 0.55f * abs(cos(t * 1.4f + p.phase)), 1f)
+                path.reset()
+                path.moveTo(0f, -s)
+                path.quadTo(s * 0.9f, -s * 0.2f, 0f, s)
+                path.quadTo(-s * 0.9f, -s * 0.2f, 0f, -s)
+                canvas.drawPath(path, paint)
+                paint.color = withAlpha(0xFF5B3A1A.toInt(), 120)
+                paint.strokeWidth = 0.8f * density
+                canvas.drawLine(0f, -s * 0.8f, 0f, s * 1.2f, paint)
+                canvas.restore()
+            }
+            STORM -> {
+                // rain with lightning every few seconds that lights up the sky
+                paint.strokeCap = Paint.Cap.ROUND
+                particles.forEach { p ->
+                    val len = (10 + 16 * p.z) * density
+                    val y = wrap(p.y + t * (420 + 380 * p.z) * density, h + len) - len
+                    val x = wrap(p.x + y * 0.22f, w.toFloat())
+                    paint.strokeWidth = (0.7f + 1f * p.z) * density
+                    paint.color = withAlpha(0xFFCFD8E3.toInt(), (40 + 110 * p.z).toInt())
+                    canvas.drawLine(x, y, x - len * 0.22f, y + len, paint)
+                }
+                paint.strokeCap = Paint.Cap.BUTT
+                val period = 5.5f
+                val cycle = t % period
+                if (cycle < 0.35f) {
+                    // two quick flashes and a jagged bolt
+                    val flash = if (cycle < 0.08f || (cycle in 0.16f..0.24f)) 1f else 0.25f
+                    paint.color = withAlpha(0xFFFFFFFF.toInt(), (70 * flash).toInt())
+                    canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+                    val rnd = Random((t / period).toInt() * 13 + 5)
+                    var x = w * (0.2f + 0.6f * rnd.nextFloat()); var y = 0f
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = 2f * density
+                    paint.color = withAlpha(color, (255 * flash).toInt())
+                    path.reset(); path.moveTo(x, y)
+                    while (y < h * 0.8f) { x += (rnd.nextFloat() - 0.5f) * 30 * density; y += h * 0.1f; path.lineTo(x, y) }
+                    canvas.drawPath(path, paint)
+                    paint.style = Paint.Style.FILL
+                }
+            }
+            GRID -> {
+                // a retro sunset and a glowing grid racing toward you
+                val horizon = h * 0.42f
+                light(canvas, w * 0.5f, horizon, w * 0.22f, hueShift(color, -40f), 200)
+                paint.strokeWidth = 1.2f * density
+                paint.color = withAlpha(color, 150)
+                canvas.drawLine(0f, horizon, w.toFloat(), horizon, paint)
+                // lines running to the horizon
+                for (i in -8..8) {
+                    val bx = w * 0.5f + i * w * 0.16f
+                    canvas.drawLine(w * 0.5f + i * w * 0.02f, horizon, bx, h.toFloat(), paint)
+                }
+                // lines rushing closer, spaced wider near the bottom
+                val move = (t * 0.6f) % 1f
+                for (k in 0 until 9) {
+                    val d = (k + move) / 9f
+                    val y = horizon + (h - horizon) * d * d
+                    paint.color = withAlpha(color, (60 + 160 * d).toInt())
+                    canvas.drawLine(0f, y, w.toFloat(), y, paint)
+                }
+            }
+            BALLOONS -> particles.forEach { p ->
+                // balloons floating up, bobbing, each on a string
+                val r = (7 + 8 * p.z) * density
+                val y = h + r * 3 - wrap(p.y + t * (16 + 18 * p.z) * density, h + r * 6)
+                val x = p.x + sin(t * 0.9f + p.phase) * 8 * density
+                val c = BALLOON_COLORS[(p.phase * 10).toInt() % BALLOON_COLORS.size]
+                paint.strokeWidth = 0.8f * density
+                paint.color = withAlpha(0xFFFFFFFF.toInt(), 110)
+                canvas.drawLine(x, y + r * 1.15f, x + sin(t * 2f + p.phase) * 3 * density, y + r * 3f, paint)
+                paint.color = withAlpha(c, (170 + 70 * p.z).toInt())
+                rect.set(x - r, y - r * 1.15f, x + r, y + r * 1.15f)
+                canvas.drawOval(rect, paint)
+                paint.color = withAlpha(0xFFFFFFFF.toInt(), 110)
+                canvas.drawCircle(x - r * 0.35f, y - r * 0.45f, r * 0.22f, paint)
+            }
             WAVES -> {
                 // layers of waves rolling along the bottom, the front one with a light crest
                 for (layer in 0 until 3) {
@@ -345,12 +450,20 @@ class ThemeAnimation(private val kind: String, private val color: Int, private v
         const val EMBERS = "embers"
         const val HEARTS = "hearts"
         const val WAVES = "waves"
+        const val GALAXY = "galaxy"
+        const val LEAVES = "leaves"
+        const val STORM = "storm"
+        const val GRID = "grid"
+        const val BALLOONS = "balloons"
+        private val BALLOON_COLORS = intArrayOf(0xFFFF5C8A.toInt(), 0xFFFFC145.toInt(), 0xFF4DD4FF.toInt(), 0xFF8B7CFF.toInt(), 0xFF5EE38F.toInt())
         private const val MATRIX_CHARS = "01アイウエオカキクケコサシスセソ<>{}=+*#"
 
         val KINDS = listOf(NONE to R.string.anim_none, SNOW to R.string.anim_snow, STARS to R.string.anim_stars,
             RAIN to R.string.anim_rain, BUBBLES to R.string.anim_bubbles, FIREFLIES to R.string.anim_fireflies,
             FLOW to R.string.anim_flow, SAKURA to R.string.anim_sakura, AURORA to R.string.anim_aurora,
-            MATRIX to R.string.anim_matrix, EMBERS to R.string.anim_embers, HEARTS to R.string.anim_hearts, WAVES to R.string.anim_waves)
+            MATRIX to R.string.anim_matrix, EMBERS to R.string.anim_embers, HEARTS to R.string.anim_hearts, WAVES to R.string.anim_waves,
+            GALAXY to R.string.anim_galaxy, LEAVES to R.string.anim_leaves, STORM to R.string.anim_storm, GRID to R.string.anim_grid,
+            BALLOONS to R.string.anim_balloons)
 
         /** the same color with its hue turned by [degrees], for a second matching shade */
         fun hueShift(color: Int, degrees: Float): Int {

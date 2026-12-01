@@ -92,13 +92,14 @@ object ToolsPanel {
         val enabled = getEnabledToolbarKeys(context.prefs()).filter { it != ToolbarKey.CLOSE_HISTORY }
         // while Code mode is on, Snippets comes right after it
         val code = if (CodeMode.isOn(context.prefs())) listOf(ToolbarKey.CODE, ToolbarKey.SNIPPETS) else listOf(ToolbarKey.CODE)
-        return (listOf(ToolbarKey.SETTINGS) + code + enabled).distinct()
+        return (listOf(ToolbarKey.SETTINGS) + code + listOf(ToolbarKey.SOUND) + enabled).distinct()
     }
 
     private fun isActive(key: ToolbarKey, context: Context): Boolean {
         val sv = Settings.getValues() ?: return false
         return when (key) {
             ToolbarKey.CODE -> CodeMode.isOn(context.prefs())
+            ToolbarKey.SOUND -> context.prefs().getBoolean(Settings.PREF_SOUND_ON, Defaults.PREF_SOUND_ON)
             ToolbarKey.INCOGNITO -> context.prefs().getBoolean(Settings.PREF_ALWAYS_INCOGNITO_MODE, Defaults.PREF_ALWAYS_INCOGNITO_MODE)
             ToolbarKey.ONE_HANDED -> sv.mOneHandedModeEnabled
             ToolbarKey.SPLIT -> sv.mIsSplitKeyboardEnabled
