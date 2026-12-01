@@ -99,7 +99,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     // Drawing preview placer view
     private final DrawingPreviewPlacerView mDrawingPreviewPlacerView;
     // Keyhaven key press effects
-    private final KeyEffects mKeyEffects = new KeyEffects(this);
+    private final KeyEffects mKeyEffects; // Keyhaven: drawn on the overlay, so effects don't redraw the keys
     private String mKeyEffectStyle = KeyEffects.NONE;
     private final int[] mOriginCoords = CoordinateUtils.newInstance();
     private final GestureFloatingTextDrawingPreview mGestureFloatingTextDrawingPreview;
@@ -209,6 +209,8 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
 
         mSlidingKeyInputDrawingPreview = new SlidingKeyInputDrawingPreview(mainKeyboardViewAttr);
         mSlidingKeyInputDrawingPreview.setDrawingView(drawingPreviewPlacerView);
+        mKeyEffects = new KeyEffects(drawingPreviewPlacerView);
+        new helium314.keyboard.keyhaven.feel.KeyEffectsPreview(mKeyEffects).setDrawingView(drawingPreviewPlacerView);
         mainKeyboardViewAttr.recycle();
 
         mDrawingPreviewPlacerView = drawingPreviewPlacerView;
@@ -712,11 +714,6 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
             }
         }
         invalidateKey(mSpaceKey);
-    }
-
-    @Override
-    protected void onDrawOverlay(@NonNull final Canvas canvas) {
-        mKeyEffects.draw(canvas);
     }
 
     @Override

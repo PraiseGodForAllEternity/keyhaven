@@ -2,14 +2,23 @@
 package helium314.keyboard.keyhaven.feel
 
 import android.content.SharedPreferences
+import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.RadialGradient
 import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.SweepGradient
 import android.os.SystemClock
 import android.view.View
 import helium314.keyboard.keyboard.Key
+import helium314.keyboard.keyboard.PointerTracker
+import helium314.keyboard.keyboard.internal.AbstractDrawingPreview
 import helium314.keyboard.latin.R
-import helium314.keyboard.latin.utils.prefs
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -19,31 +28,41 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Short animations drawn over a key when it's pressed: ripple, glow, pop or sparks.
- * They're drawn on top of the finished keyboard for about a quarter second, and only while
- * something is animating, so typing speed and battery aren't affected otherwise.
+ * Short animations drawn over a key when it's pressed.
+ *
+ * They're drawn on the keyboard's see-through overlay ([view]), not on the keyboard itself, so an effect
+ * only repaints the effect: the keys underneath aren't drawn again for every frame. Soft light is drawn
+ * from one small pre-made glow picture instead of blur shadows, which looks softer and costs much less.
+ * Nothing is created while animating, and nothing is drawn when no effect is running.
  */
 class KeyEffects(private val view: View) {
     data class Style(val id: String, val nameRes: Int)
 
     private class Active(val style: String, val rect: RectF, val start: Long, val seed: Int)
 
-    private val active = ArrayList<Active>(8)
+    private val active = ArrayList<Active>(MAX_ACTIVE)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val spritePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val density = view.resources.displayMetrics.density
+    private val path = Path()
+    private val tmp = RectF()
+    private val matrix = Matrix()
+    private val rainbow = SweepGradient(0f, 0f, RAINBOW_COLORS, null)
 
     /** effect color, normally the theme's accent */
     var color: Int = 0xFF64B5F6.toInt()
+        set(value) { field = value; tintCache.clear() }
 
     fun onKeyPressed(key: Key, style: String, offsetX: Int, offsetY: Int) {
         if (style == NONE) return
         val x = (key.x + offsetX).toFloat()
         val y = (key.y + offsetY).toFloat()
-        val r = RectF(x, y, x + key.width, y + key.height)
-        if (active.size >= 8) active.removeAt(0)
-        active.add(Active(style, r, SystemClock.uptimeMillis(), Random.nextInt()))
+        if (active.size >= MAX_ACTIVE) active.removeAt(0)
+        active.add(Active(style, RectF(x, y, x + key.width, y + key.height), SystemClock.uptimeMillis(), Random.nextInt()))
         view.postInvalidateOnAnimation()
     }
+
+    fun isRunning() = active.isNotEmpty()
 
     fun draw(canvas: Canvas) {
         if (active.isEmpty()) return
@@ -53,6 +72,7 @@ class KeyEffects(private val view: View) {
             val a = it.next()
             val p = (now - a.start).toFloat() / durationOf(a.style)
             if (p >= 1f) { it.remove(); continue }
+            if (p < 0f) continue
             when (a.style) {
                 RIPPLE -> ripple(canvas, a, p)
                 GLOW -> glow(canvas, a, p)
@@ -69,75 +89,113 @@ class KeyEffects(private val view: View) {
         if (active.isNotEmpty()) view.postInvalidateOnAnimation()
     }
 
-    private fun alpha(base: Float, p: Float) = (255 * base * (1 - p) * (1 - p)).toInt().coerceIn(0, 255)
+    // ---- easing: everything starts fast and settles gently, and fades out instead of stopping ----
+    private fun easeOut(p: Float) = 1 - (1 - p) * (1 - p) * (1 - p)
+    private fun easeOutBack(p: Float): Float { val c = 1.7f; val q = p - 1; return 1 + (c + 1) * q * q * q + c * q * q }
+    /** full strength for the first part, then a smooth fade */
+    private fun fade(p: Float, hold: Float = 0.35f) = if (p < hold) 1f else { val q = (p - hold) / (1 - hold); 1 - q * q * (3 - 2 * q) }
+    private fun a255(v: Float) = (255 * v).toInt().coerceIn(0, 255)
 
-    /** a circle spreading out from the key's middle, clipped to the key */
+    // ---- soft light: one small glow picture, tinted and scaled ----
+    private val tintCache = HashMap<Int, PorterDuffColorFilter>()
+    private fun tint(c: Int) = tintCache.getOrPut(c or 0xFF000000.toInt()) { PorterDuffColorFilter(c or 0xFF000000.toInt(), PorterDuff.Mode.SRC_IN) }
+
+    private fun light(canvas: Canvas, cx: Float, cy: Float, radius: Float, c: Int, alpha: Float) {
+        if (radius <= 0f || alpha <= 0f) return
+        spritePaint.colorFilter = tint(c)
+        spritePaint.alpha = a255(alpha)
+        tmp.set(cx - radius, cy - radius, cx + radius, cy + radius)
+        canvas.drawBitmap(glowSprite, null, tmp, spritePaint)
+    }
+
+    /** a soft circle of color spreading from the middle, with a bright edge, kept inside the key */
     private fun ripple(canvas: Canvas, a: Active, p: Float) {
-        val radius = hypot(a.rect.width(), a.rect.height()) / 2 * (0.3f + 0.9f * easeOut(p))
-        paint.style = Paint.Style.FILL
-        paint.color = color
-        paint.alpha = alpha(0.45f, p)
+        val e = easeOut(p)
+        val radius = hypot(a.rect.width(), a.rect.height()) / 2 * (0.25f + 0.85f * e)
         canvas.save()
         canvas.clipRect(a.rect)
+        light(canvas, a.rect.centerX(), a.rect.centerY(), radius * 1.3f, color, 0.55f * fade(p, 0.2f))
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 1.5f * density
+        paint.color = color
+        paint.alpha = a255(0.6f * fade(p, 0.1f))
         canvas.drawCircle(a.rect.centerX(), a.rect.centerY(), radius, paint)
         canvas.restore()
     }
 
-    /** a soft light around the key that fades */
+    /** a soft light around the key that breathes out and fades */
     private fun glow(canvas: Canvas, a: Active, p: Float) {
-        val grow = 6 * density * easeOut(p)
-        val rect = RectF(a.rect).apply { inset(-grow, -grow) }
+        val e = easeOut(p)
+        val f = fade(p, 0.25f)
+        val size = max(a.rect.width(), a.rect.height()) * (0.75f + 0.35f * e)
+        light(canvas, a.rect.centerX(), a.rect.centerY(), size, color, 0.6f * f)
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 3 * density
+        paint.strokeWidth = 1.5f * density
         paint.color = color
-        paint.alpha = alpha(0.9f, p)
-        paint.setShadowLayer(10 * density, 0f, 0f, color)
-        val r = min(rect.width(), rect.height()) * 0.25f
-        canvas.drawRoundRect(rect, r, r, paint)
-        paint.clearShadowLayer()
+        paint.alpha = a255(0.9f * f)
+        val grow = 3 * density * e
+        tmp.set(a.rect.left - grow, a.rect.top - grow, a.rect.right + grow, a.rect.bottom + grow)
+        val r = min(tmp.width(), tmp.height()) * 0.25f
+        canvas.drawRoundRect(tmp, r, r, paint)
     }
 
-    /** the key bubbles up a little and fades, like it popped */
+    /** the key bubbles up with a little bounce, then fades */
     private fun pop(canvas: Canvas, a: Active, p: Float) {
-        val scale = 1f + 0.18f * sin(PI.toFloat() * min(1f, p * 1.6f))
+        val grow = if (p < 0.45f) easeOutBack(p / 0.45f) else 1f
+        val scale = 1f + 0.16f * grow
         val w = a.rect.width() * scale / 2
         val h = a.rect.height() * scale / 2
-        val rect = RectF(a.rect.centerX() - w, a.rect.centerY() - h, a.rect.centerX() + w, a.rect.centerY() + h)
+        tmp.set(a.rect.centerX() - w, a.rect.centerY() - h, a.rect.centerX() + w, a.rect.centerY() + h)
         paint.style = Paint.Style.FILL
         paint.color = color
-        paint.alpha = alpha(0.35f, p)
-        val r = min(rect.width(), rect.height()) * 0.3f
-        canvas.drawRoundRect(rect, r, r, paint)
+        paint.alpha = a255(0.4f * fade(p, 0.3f))
+        val r = min(tmp.width(), tmp.height()) * 0.3f
+        canvas.drawRoundRect(tmp, r, r, paint)
     }
 
-    /** little sparks flying out of the key */
+    /** glowing sparks flying out of the key, curving down a little, with short tails */
     private fun sparks(canvas: Canvas, a: Active, p: Float) {
         val rnd = Random(a.seed)
-        val distance = max(a.rect.width(), a.rect.height()) * (0.2f + 0.9f * easeOut(p))
-        paint.style = Paint.Style.FILL
-        paint.color = color
-        paint.alpha = alpha(1f, p)
-        repeat(10) {
+        val f = fade(p, 0.3f)
+        val reach = max(a.rect.width(), a.rect.height()) * 1.1f
+        paint.style = Paint.Style.STROKE
+        paint.strokeCap = Paint.Cap.ROUND
+        repeat(12) {
             val angle = rnd.nextFloat() * 2 * PI.toFloat()
-            val d = distance * (0.6f + 0.6f * rnd.nextFloat())
-            val size = (1.5f + 2f * rnd.nextFloat()) * density * (1 - p * 0.6f)
-            canvas.drawCircle(a.rect.centerX() + cos(angle) * d, a.rect.centerY() + sin(angle) * d * 0.8f, size, paint)
+            val speed = 0.55f + 0.6f * rnd.nextFloat()
+            val e = easeOut(p) * speed
+            val ePrev = easeOut(max(0f, p - 0.08f)) * speed
+            val gravity = 22 * density
+            val x = a.rect.centerX() + cos(angle) * reach * e
+            val y = a.rect.centerY() + sin(angle) * reach * 0.8f * e + gravity * p * p
+            val px = a.rect.centerX() + cos(angle) * reach * ePrev
+            val py = a.rect.centerY() + sin(angle) * reach * 0.8f * ePrev + gravity * (p - 0.08f).coerceAtLeast(0f).let { q -> q * q }
+            paint.strokeWidth = 1.6f * density
+            paint.color = color
+            paint.alpha = a255(0.7f * f)
+            canvas.drawLine(px, py, x, y, paint)
+            light(canvas, x, y, (5f + 3f * rnd.nextFloat()) * density, color, f)
         }
+        paint.strokeCap = Paint.Cap.BUTT
     }
 
-    private val path = android.graphics.Path()
-
-    /** little hearts floating up from the key */
+    /** little hearts popping out and floating up, swaying */
     private fun hearts(canvas: Canvas, a: Active, p: Float) {
         val rnd = Random(a.seed)
         paint.style = Paint.Style.FILL
-        paint.color = color
-        paint.alpha = alpha(0.95f, p)
+        val f = fade(p, 0.45f)
         repeat(3) { i ->
-            val x = a.rect.centerX() + (rnd.nextFloat() - 0.5f) * a.rect.width() * 0.9f
-            val y = a.rect.centerY() - a.rect.height() * (0.2f + 1.1f * easeOut(p)) * (0.7f + 0.3f * i / 2f)
-            val s = (5f + 3f * rnd.nextFloat()) * density * (0.6f + 0.4f * easeOut(p))
-            heart(x + sin(p * 9f + i) * 3 * density, y, s)
+            val delay = i * 0.12f
+            val q = ((p - delay) / (1 - delay)).coerceIn(0f, 1f)
+            if (q <= 0f) return@repeat
+            val grow = if (q < 0.3f) easeOutBack(q / 0.3f) else 1f
+            val x = a.rect.centerX() + (rnd.nextFloat() - 0.5f) * a.rect.width() * 0.9f + sin(q * 7f + i * 2f) * 4 * density
+            val y = a.rect.centerY() - a.rect.height() * (0.15f + 1.2f * easeOut(q))
+            val s = (5f + 3f * rnd.nextFloat()) * density * grow
+            light(canvas, x, y, s * 2.6f, color, 0.35f * f)
+            paint.color = color
+            paint.alpha = a255(0.95f * f)
+            heart(x, y, s)
             canvas.drawPath(path, paint)
         }
     }
@@ -150,93 +208,118 @@ class KeyEffects(private val view: View) {
         path.close()
     }
 
-    /** warm flames licking up from the key */
+    /** soft flames rising and flickering, yellow at the heart and red at the tips */
     private fun fire(canvas: Canvas, a: Active, p: Float) {
         val rnd = Random(a.seed)
-        paint.style = Paint.Style.FILL
-        repeat(9) {
-            val start = rnd.nextFloat() * 0.3f
+        repeat(14) {
+            val start = rnd.nextFloat() * 0.35f
             val q = ((p - start) / (1 - start)).coerceIn(0f, 1f)
-            if (q <= 0f) return
-            val x = a.rect.left + a.rect.width() * (0.15f + 0.7f * rnd.nextFloat()) + sin(q * 12f + it) * 2 * density
-            val y = a.rect.bottom - a.rect.height() * (0.1f + 1.3f * q)
-            val r = (4f + 4f * rnd.nextFloat()) * density * (1 - q)
-            paint.color = when { q < 0.3f -> 0xFFFFE082.toInt(); q < 0.6f -> 0xFFFFA726.toInt(); else -> 0xFFE53935.toInt() }
-            paint.alpha = (230 * (1 - q)).toInt()
-            canvas.drawCircle(x, y, r, paint)
+            if (q <= 0f || q >= 1f) return@repeat
+            val sway = sin(q * 10f + it * 1.7f) * 3 * density * q
+            val x = a.rect.left + a.rect.width() * (0.2f + 0.6f * rnd.nextFloat()) + sway
+            val y = a.rect.bottom - a.rect.height() * (0.15f + 1.35f * easeOut(q))
+            val r = (7f + 6f * rnd.nextFloat()) * density * (1 - q * 0.75f)
+            val c = when { q < 0.25f -> 0xFFFFE9A8.toInt(); q < 0.55f -> 0xFFFFA726.toInt(); else -> 0xFFE53935.toInt() }
+            light(canvas, x, y, r, c, 0.9f * (1 - q))
         }
     }
 
-    /** colorful bits bursting out and falling */
+    /** colorful bits bursting up, spinning and drifting down */
     private fun confetti(canvas: Canvas, a: Active, p: Float) {
         val rnd = Random(a.seed)
         paint.style = Paint.Style.FILL
-        repeat(12) {
-            val angle = -PI.toFloat() * (0.1f + 0.8f * rnd.nextFloat())
-            val speed = max(a.rect.width(), a.rect.height()) * (0.7f + 0.8f * rnd.nextFloat())
-            val x = a.rect.centerX() + cos(angle) * speed * easeOut(p)
-            val y = a.rect.centerY() + sin(angle) * speed * easeOut(p) + 40 * density * p * p
+        val f = fade(p, 0.5f)
+        repeat(16) {
+            val angle = -PI.toFloat() * (0.08f + 0.84f * rnd.nextFloat())
+            val speed = max(a.rect.width(), a.rect.height()) * (0.8f + 0.9f * rnd.nextFloat())
+            val e = easeOut(min(1f, p * 1.4f))
+            val x = a.rect.centerX() + cos(angle) * speed * e + sin(p * 8f + it) * 2 * density
+            val y = a.rect.centerY() + sin(angle) * speed * e + 50 * density * p * p
             paint.color = CONFETTI_COLORS[rnd.nextInt(CONFETTI_COLORS.size)]
-            paint.alpha = alpha(1f, p)
-            val w = 3 * density
+            paint.alpha = a255(f)
+            val w = (2.5f + 1.5f * rnd.nextFloat()) * density
             canvas.save()
-            canvas.rotate(p * 540f * (if (it % 2 == 0) 1 else -1), x, y)
-            canvas.drawRect(x - w, y - w * 0.5f, x + w, y + w * 0.5f, paint)
+            canvas.rotate(p * 720f * (if (it % 2 == 0) 1 else -1) + rnd.nextFloat() * 180f, x, y)
+            // pieces flip as they spin, so they look like paper catching the light
+            val flip = 0.35f + 0.65f * kotlin.math.abs(cos(p * 12f + it))
+            if (it % 4 == 0) canvas.drawCircle(x, y, w * 0.7f, paint)
+            else canvas.drawRect(x - w, y - w * 0.45f * flip, x + w, y + w * 0.45f * flip, paint)
             canvas.restore()
         }
     }
 
-    /** a ring in rainbow colors spreading out around the key */
+    /** a turning ring in rainbow colors spreading out around the key */
     private fun rainbowRing(canvas: Canvas, a: Active, p: Float) {
-        val radius = max(a.rect.width(), a.rect.height()) * (0.3f + 0.8f * easeOut(p))
+        val e = easeOut(p)
+        val radius = max(a.rect.width(), a.rect.height()) * (0.3f + 0.75f * e)
+        matrix.setRotate(p * 240f)
+        matrix.postTranslate(a.rect.centerX(), a.rect.centerY())
+        rainbow.setLocalMatrix(matrix)
+        paint.shader = rainbow
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 3.5f * density * (1 - p * 0.5f)
-        paint.shader = android.graphics.SweepGradient(a.rect.centerX(), a.rect.centerY(), RAINBOW_COLORS, null)
-        paint.alpha = alpha(1f, p)
+        val f = fade(p, 0.2f)
+        // a soft wide ring under a crisp thin one
+        paint.strokeWidth = 7f * density * (1 - p * 0.5f)
+        paint.alpha = a255(0.25f * f)
+        canvas.drawCircle(a.rect.centerX(), a.rect.centerY(), radius, paint)
+        paint.strokeWidth = 2.5f * density * (1 - p * 0.4f)
+        paint.alpha = a255(f)
         canvas.drawCircle(a.rect.centerX(), a.rect.centerY(), radius, paint)
         paint.shader = null
     }
 
-    /** a quick electric zap with little bolts */
+    /** a quick electric zap: crackling bolts with a soft glow */
     private fun zap(canvas: Canvas, a: Active, p: Float) {
-        val rnd = Random(a.seed + (p * 6).toInt()) // the bolts flicker
+        val rnd = Random(a.seed + (p * 7).toInt()) // the bolts flicker
+        val f = fade(p, 0.3f)
+        val reach = max(a.rect.width(), a.rect.height()) * (0.55f + 0.5f * easeOut(p))
+        light(canvas, a.rect.centerX(), a.rect.centerY(), max(a.rect.width(), a.rect.height()) * 0.9f, color, 0.45f * f)
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 2 * density
-        paint.strokeJoin = Paint.Join.MITER
-        paint.color = color
-        paint.alpha = alpha(1f, p)
-        paint.setShadowLayer(6 * density, 0f, 0f, color)
-        val reach = max(a.rect.width(), a.rect.height()) * (0.5f + 0.5f * easeOut(p))
+        paint.strokeJoin = Paint.Join.ROUND
+        paint.strokeCap = Paint.Cap.ROUND
         repeat(4) {
             val angle = rnd.nextFloat() * 2 * PI.toFloat()
             path.reset()
             path.moveTo(a.rect.centerX(), a.rect.centerY())
-            for (step in 1..4) {
-                val d = reach * step / 4f
-                val jitter = (rnd.nextFloat() - 0.5f) * 0.6f
+            for (step in 1..5) {
+                val d = reach * step / 5f
+                val jitter = (rnd.nextFloat() - 0.5f) * 0.7f
                 path.lineTo(a.rect.centerX() + cos(angle + jitter) * d, a.rect.centerY() + sin(angle + jitter) * d)
             }
+            paint.color = color
+            paint.strokeWidth = 5f * density
+            paint.alpha = a255(0.3f * f)
+            canvas.drawPath(path, paint)
+            paint.color = 0xFFFFFFFF.toInt()
+            paint.strokeWidth = 1.4f * density
+            paint.alpha = a255(f)
             canvas.drawPath(path, paint)
         }
-        paint.clearShadowLayer()
+        paint.strokeCap = Paint.Cap.BUTT
     }
 
-    /** see-through bubbles rising from the key */
+    /** see-through bubbles rising from the key, wobbling, with a shine */
     private fun bubbles(canvas: Canvas, a: Active, p: Float) {
         val rnd = Random(a.seed)
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 1.5f * density
-        paint.color = color
-        repeat(5) {
-            val x = a.rect.left + a.rect.width() * rnd.nextFloat() + sin(p * 10f + it) * 3 * density
-            val y = a.rect.centerY() - a.rect.height() * (1.2f * easeOut(p)) * (0.5f + 0.5f * rnd.nextFloat())
-            val r = (3f + 4f * rnd.nextFloat()) * density
-            paint.alpha = alpha(0.9f, p)
+        val f = fade(p, 0.45f)
+        repeat(6) {
+            val delay = rnd.nextFloat() * 0.25f
+            val q = ((p - delay) / (1 - delay)).coerceIn(0f, 1f)
+            if (q <= 0f) return@repeat
+            val x = a.rect.left + a.rect.width() * rnd.nextFloat() + sin(q * 9f + it) * 3 * density
+            val y = a.rect.centerY() - a.rect.height() * 1.3f * easeOut(q) * (0.5f + 0.5f * rnd.nextFloat())
+            val r = (3f + 4.5f * rnd.nextFloat()) * density * (if (q < 0.25f) easeOutBack(q / 0.25f) else 1f)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 1.3f * density
+            paint.color = color
+            paint.alpha = a255(0.85f * f)
             canvas.drawCircle(x, y, r, paint)
+            paint.style = Paint.Style.FILL
+            paint.color = 0xFFFFFFFF.toInt()
+            paint.alpha = a255(0.7f * f)
+            canvas.drawCircle(x - r * 0.35f, y - r * 0.35f, r * 0.22f, paint)
         }
     }
-
-    private fun easeOut(p: Float) = 1 - (1 - p) * (1 - p)
 
     companion object {
         const val PREF = "keyhaven_key_effect"
@@ -251,19 +334,36 @@ class KeyEffects(private val view: View) {
         const val RAINBOW = "rainbow"
         const val ZAP = "zap"
         const val BUBBLES = "bubbles"
-        const val DURATION_MS = 260f
+        const val DURATION_MS = 300f
+        private const val MAX_ACTIVE = 10
 
-        /** floating effects last a bit longer so they can be seen */
+        /** floating effects last longer so they can be seen; quick ones stay snappy for fast typing */
         fun durationOf(style: String) = when (style) {
-            HEARTS, FIRE, CONFETTI, BUBBLES -> 520f
-            RAINBOW, ZAP -> 340f
+            HEARTS, CONFETTI -> 700f
+            FIRE, BUBBLES -> 620f
+            SPARKS -> 480f
+            RAINBOW, ZAP -> 380f
+            RIPPLE, GLOW -> 340f
             else -> DURATION_MS
         }
 
         private val CONFETTI_COLORS = intArrayOf(0xFFEF5350.toInt(), 0xFFFFCA28.toInt(), 0xFF66BB6A.toInt(),
             0xFF42A5F5.toInt(), 0xFFAB47BC.toInt(), 0xFFFF7043.toInt())
-        private val RAINBOW_COLORS = intArrayOf(0xFFFF0000.toInt(), 0xFFFFA500.toInt(), 0xFFFFFF00.toInt(), 0xFF00FF00.toInt(),
-            0xFF00BFFF.toInt(), 0xFF8A2BE2.toInt(), 0xFFFF0000.toInt())
+        private val RAINBOW_COLORS = intArrayOf(0xFFFF3B30.toInt(), 0xFFFF9500.toInt(), 0xFFFFCC00.toInt(), 0xFF34C759.toInt(),
+            0xFF00C7FF.toInt(), 0xFFAF52DE.toInt(), 0xFFFF3B30.toInt())
+
+        /** a white dot fading softly to nothing, drawn once and reused for all soft light */
+        val glowSprite: Bitmap by lazy {
+            val size = 64
+            Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { b ->
+                val half = size / 2f
+                val p = Paint(Paint.ANTI_ALIAS_FLAG)
+                p.shader = RadialGradient(half, half, half,
+                    intArrayOf(0xFFFFFFFF.toInt(), 0xB3FFFFFF.toInt(), 0x40FFFFFF, 0x00FFFFFF),
+                    floatArrayOf(0f, 0.25f, 0.6f, 1f), Shader.TileMode.CLAMP)
+                Canvas(b).drawCircle(half, half, half, p)
+            }
+        }
 
         val STYLES = listOf(
             Style(NONE, R.string.effect_none),
@@ -285,4 +385,11 @@ class KeyEffects(private val view: View) {
         fun active(prefs: SharedPreferences): String =
             helium314.keyboard.keyhaven.themes.KeyhavenThemes.livePreview?.effect ?: selected(prefs)
     }
+}
+
+/** Puts [KeyEffects] on the keyboard's see-through overlay, in keyboard coordinates. */
+class KeyEffectsPreview(private val effects: KeyEffects) : AbstractDrawingPreview() {
+    override fun drawPreview(canvas: Canvas) = effects.draw(canvas)
+    override fun onDeallocateMemory() {}
+    override fun setPreviewPosition(tracker: PointerTracker) {}
 }
